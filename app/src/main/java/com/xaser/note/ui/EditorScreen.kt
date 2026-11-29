@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -82,6 +83,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.asImageBitmap
@@ -787,6 +793,7 @@ private fun PenSettingsPopup(open: Boolean, view: InkView, t: PenType, onDismiss
     DropdownMenu(open, onDismiss) {
         var w by remember(open) { mutableFloatStateOf(view.penWidths[t]!!) }
         var col by remember(open) { mutableIntStateOf(view.penColors[t]!!) }
+        var pickerReset by remember(open) { mutableIntStateOf(0) }
         val range = when (t) { PenType.HIGHLIGHTER -> 10f..60f; PenType.MARKER -> 3f..30f; else -> 1f..16f }
         Column(Modifier.width(280.dp).padding(horizontal = 12.dp)) {
             Text(when (t) {
@@ -801,9 +808,53 @@ private fun PenSettingsPopup(open: Boolean, view: InkView, t: PenType, onDismiss
                 Slider(w, { w = it; view.penWidths[t] = it; onChange() }, valueRange = range,
                     colors = SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent))
             }
+            FreeColorPicker(col, pickerReset) { col = it; view.penColors[t] = it; onChange() }
         }
-        ColorGrid(if (t == PenType.HIGHLIGHTER) HighlighterPalette else Palette, col) { col = it; view.penColors[t] = it; onChange() }
+        ColorGrid(if (t == PenType.HIGHLIGHTER) HighlighterPalette else Palette, col) {
+            col = it; view.penColors[t] = it; pickerReset++; onChange()
+        }
     }
+}
+
+@Composable
+private fun FreeColorPicker(color: Int, reset: Int, onPick: (Int) -> Unit) {
+    val hsv = remember(reset) { FloatArray(3).also { android.graphics.Color.colorToHSV(color, it) } }
+    var hue by remember(reset) { mutableFloatStateOf(hsv[0]) }
+    var saturation by remember(reset) { mutableFloatStateOf(hsv[1]) }
+    var value by remember(reset) { mutableFloatStateOf(hsv[2]) }
+
+    Canvas(
+        Modifier.fillMaxWidth().height(132.dp).clip(RoundedCornerShape(8.dp))
+            .pointerInput(hue) {
+                detectTapGestures(onPress = {
+                    saturation = (it.x / size.width).coerceIn(0f, 1f)
+                    value = (1f - it.y / size.height).coerceIn(0f, 1f)
+                    onPick(android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, value)))
+                    tryAwaitRelease()
+                })
+            }
+            .pointerInput(hue) {
+                detectDragGestures(onDragStart = {
+                    saturation = (it.x / size.width).coerceIn(0f, 1f)
+                    value = (1f - it.y / size.height).coerceIn(0f, 1f)
+                    onPick(android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, value)))
+                }) { change, _ ->
+                    saturation = (change.position.x / size.width).coerceIn(0f, 1f)
+                    value = (1f - change.position.y / size.height).coerceIn(0f, 1f)
+                    onPick(android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, value)))
+                    change.consume()
+                }
+            },
+    ) {
+        drawRect(Brush.horizontalGradient(listOf(Color.White, Color.hsv(hue, 1f, 1f))))
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
+        drawCircle(Color.White, 7.dp.toPx(), Offset(saturation * size.width, (1f - value) * size.height),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+    }
+    Slider(hue, {
+        hue = it
+        onPick(android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, value)))
+    }, valueRange = 0f..360f, colors = SliderDefaults.colors(thumbColor = Color.hsv(hue, 1f, 1f), activeTrackColor = Color.hsv(hue, 1f, 1f)))
 }
 
 @Composable

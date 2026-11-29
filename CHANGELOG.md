@@ -2,6 +2,15 @@
 
 All notable changes to NeatInk are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.4.2] — 2026-11-29
+
+### Added
+- **Free pen color selection**: choose any color with a hue and shade picker, alongside the existing palettes.
+
+### Fixed
+- Page ink is redrawn when the editor reopens or regains focus, so existing strokes appear without a pen touch.
+- Adding a page refreshes the page drawing cache.
+
 ## [1.4.1] — 2026-11-28
 
 ### Improved
@@ -67,6 +76,7 @@ All notable changes to NeatInk are documented here. The format follows [Keep a C
 ### Added
 - First public release: five pressure pens, eraser, lasso, shape snapping, PDF import and annotation, solution space, cut question, PDF export, handwriting auto-fix with selectable fonts, Xiaomi pen buttons, English/Turkish UI and an update check.
 
+[1.4.2]: https://github.com/Poyraxx/NeatInk/releases/tag/v1.4.2
 [1.4.1]: https://github.com/Poyraxx/NeatInk/releases/tag/v1.4.1
 [1.4.0]: https://github.com/Poyraxx/NeatInk/releases/tag/v1.4.0
 [1.3.2]: https://github.com/Poyraxx/NeatInk/releases/tag/v1.3.2

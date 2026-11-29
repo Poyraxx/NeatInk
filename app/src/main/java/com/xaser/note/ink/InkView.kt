@@ -337,7 +337,7 @@ class InkView(
         val base = doc.pages.getOrNull(after)
         val h = base?.height?.takeIf { base.pdfIndex >= 0 } ?: com.xaser.note.model.A4_HEIGHT
         doc.pages.add((after + 1).coerceIn(0, doc.pages.size), Page(template = template, baseHeight = h))
-        relayout(); clamp(); invalidate(); commit()
+        markAllDirty(); relayout(); clamp(); invalidate(); commit()
     }
 
     fun deletePage(i: Int) {
@@ -712,6 +712,7 @@ class InkView(
         super.onWindowFocusChanged(hasWindowFocus)
         // Xiaomi kendi ekranını açınca tuş bırakma olayı bize gelmez: silgide takılı kalmasın
         if (!hasWindowFocus) { keyHeld = false; btnState = 0 }
+        else redrawAll()
     }
 
     override fun onGenericMotionEvent(e: MotionEvent): Boolean {
@@ -719,7 +720,7 @@ class InkView(
         return super.onGenericMotionEvent(e)
     }
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); current = this }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); current = this; redrawAll() }
     override fun onDetachedFromWindow() { if (current === this) current = null; super.onDetachedFromWindow() }
 
     companion object {
