@@ -196,7 +196,7 @@ class InkView(
 
     init {
         isFocusable = true
-        setLayerType(LAYER_TYPE_HARDWARE, null)
+        // Not: ayrı donanım katmanı kullanılmıyor (kaydırırken titremeye yol açıyordu)
     }
 
     // =====================================================================
@@ -239,11 +239,28 @@ class InkView(
         if (cp != lastReportedPage) { lastReportedPage = cp; listener?.onCurrentPageChanged(cp, doc.pages.size) }
     }
 
-    fun scrollToPage(i: Int) {
+    fun scrollToPage(i: Int, animate: Boolean = false) {
         if (i !in pageTops.indices) return
-        ty = -pageTops[i] * scale + 16 * density
-        clamp(); invalidate(); reportPage()
+        if (width == 0 || !initialized) { pendingPage = i; return }
+        val target = -pageTops[i] * scale + 16 * density
+        scroller.forceFinished(true)
+        if (animate) {
+            val oldTy = ty
+            ty = target; clamp(); val clamped = ty; ty = oldTy
+            scroller.startScroll(tx.toInt(), ty.toInt(), 0, (clamped - ty).toInt(), 280)
+            postInvalidateOnAnimation()
+        } else {
+            ty = target
+            clamp(); invalidate()
+        }
+        reportPage()
     }
+
+    /** Görünüm boyutlanmadan istenen sayfa (açılışta son kalınan sayfa) */
+    private var pendingPage = -1
+
+    // ---- yana kaydırarak sayfa çevirme ----
+    private var swipeStartX = 0f; private var swipeStartY = 0f; private var swipeMaxPointers = 0
 
     // ---- geçmiş ----
     private fun snapshot(page: Page) {
@@ -371,6 +388,7 @@ class InkView(
             scale = (w - 32 * density) / docWidth
             tx = 0f; ty = 0f
             initialized = true
+            if (pendingPage >= 0) { val p = pendingPage; pendingPage = -1; post { scrollToPage(p) } }
         }
         clamp()
     }
@@ -425,6 +443,8 @@ class InkView(
     }
 
     override fun onDraw(c: Canvas) {
+        // Kendi alanının dışına (araç çubuğunun üstüne) boyamasın
+        c.clipRect(0, 0, width, height)
         c.drawColor(bgColor)
         if (pageTops.size != doc.pages.size) relayout()
         val viewTop = docY(0f); val viewBottom = docY(height.toFloat())
@@ -462,6 +482,13 @@ class InkView(
             }
             c.restore()
         }
+        // Görünen sayfaların bir öncesini ve sonrasını hazırla
+        if (pdfCache != null) {
+            val first = pageTops.indexOfFirst { it + 1 >= viewTop - 1 }.coerceAtLeast(0)
+            val last = pageTops.indexOfLast { it <= viewBottom }.coerceAtLeast(first)
+            val wpx = (PAGE_WIDTH * scale).roundToInt()
+            for (i in listOf(first - 1, last + 1, last + 2)) doc.pages.getOrNull(i)?.takeIf { it.pdfIndex >= 0 }?.let { pdfCache.prefetch(it.pdfIndex, wpx) }
+        }
         if (eraserX >= 0) {
             c.drawCircle(eraserX, eraserY, eraserSize / 2, eraserPaint)
         }
@@ -471,7 +498,8 @@ class InkView(
         val moving = selection?.takeIf { it.page == i && selDrag != SelDrag.NONE }
         if (c.isHardwareAccelerated && moving == null) {
             var node = nodes[page]
-            if (node == null || page in dirty) {
+            // Android, ekrandan çıkan sayfaların çizim listesini silebilir: o zaman yeniden kaydet
+            if (node == null || page in dirty || !node.hasDisplayList()) {
                 if (node == null) node = RenderNode("page").also { nodes[page] = it }
                 node.setPosition(0, 0, page.width.toInt() + 1, page.height.toInt() + 1)
                 node.clipToBounds = false
@@ -532,6 +560,8 @@ class InkView(
                     scroller.forceFinished(true)
                     fingerPanning = true
                     lastFx = focalX(e); lastFy = focalY(e)
+                    if (e.actionMasked == MotionEvent.ACTION_DOWN) { swipeStartX = e.x; swipeStartY = e.y; swipeMaxPointers = 1 }
+                    else swipeMaxPointers = max(swipeMaxPointers, e.pointerCount)
                     velocityTracker?.recycle(); velocityTracker = android.view.VelocityTracker.obtain()
                     velocityTracker?.addMovement(e)
                 }
@@ -579,7 +609,13 @@ class InkView(
                     velocityTracker?.addMovement(e)
                     velocityTracker?.computeCurrentVelocity(1000)
                     val vx = velocityTracker?.xVelocity ?: 0f; val vy = velocityTracker?.yVelocity ?: 0f
-                    if (hypot(vx, vy) > 300) {
+                    val dx = e.x - swipeStartX; val dy = e.y - swipeStartY
+                    // Tek parmakla belirgin yatay kaydırma (sayfa ekrana sığıyorsa): sonraki / önceki sayfa
+                    val fitsWidth = docWidth * scale <= width + 2
+                    if (swipeMaxPointers == 1 && fitsWidth && abs(dx) > 70 * density && abs(dx) > 1.8f * abs(dy)) {
+                        val cp = currentPage
+                        scrollToPage((if (dx < 0) cp + 1 else cp - 1).coerceIn(0, doc.pages.size - 1), animate = true)
+                    } else if (hypot(vx, vy) > 300) {
                         val cw = docWidth * scale; val ch = docHeight * scale
                         scroller.fling(tx.toInt(), ty.toInt(), vx.toInt(), vy.toInt(),
                             min(0, (width - cw).toInt()), 0, min(0, (height - ch).toInt()), 0)

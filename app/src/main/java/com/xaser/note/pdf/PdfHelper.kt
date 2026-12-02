@@ -64,10 +64,16 @@ class PdfPageCache(file: File, private val onReady: () -> Unit) {
     private var renderer: PdfRenderer? = null
     private val pending = HashSet<String>()
 
-    /** Sayfa no -> en son üretilmiş bitmap (çözünürlük fark etmeksizin) */
-    private val cache = object : LruCache<Int, Bitmap>((Runtime.getRuntime().maxMemory() / 4).toInt()) {
+    /** Sayfa no -> en son üretilmiş net bitmap (RGB_565: yarı bellek, iki kat sayfa sığar) */
+    private val cache = object : LruCache<Int, Bitmap>((Runtime.getRuntime().maxMemory() / 3).toInt()) {
         override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
     }
+
+    /** Düşük çözünürlüklü kopyalar: net olan hazırlanırken beyaz sayfa yerine bunlar görünür */
+    private val low = object : LruCache<Int, Bitmap>(48 * 1024 * 1024) {
+        override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
+    }
+    private val LOW_W = 400
 
     init {
         handler.post {
@@ -82,23 +88,41 @@ class PdfPageCache(file: File, private val onReady: () -> Unit) {
     fun get(index: Int, widthPx: Int): Bitmap? {
         val want = bucket(widthPx)
         val have = cache.get(index)
-        if (have == null || have.width != want) request(index, want)
-        return have
+        if (have != null) {
+            if (have.width != want) request(index, want)
+            return have
+        }
+        // Önce hızlı düşük çözünürlük, sonra net hali
+        val lo = low.get(index)
+        if (lo == null) request(index, LOW_W, toLow = true)
+        request(index, want)
+        return lo
+    }
+
+    /** Görünmeyen komşu sayfaları önceden hazırla (kaydırınca beyaz görünmesin) */
+    fun prefetch(index: Int, widthPx: Int) {
+        if (index < 0) return
+        if (low.get(index) == null) request(index, LOW_W, toLow = true)
+        if (cache.get(index) == null) request(index, bucket(widthPx))
     }
 
     private fun bucket(w: Int): Int {
         // 256 piksellik basamaklar, en fazla 3000 piksel
-        return ((w / 256f).roundToInt().coerceIn(2, 12)) * 256
+        return ((w / 256f).roundToInt().coerceIn(2, 10)) * 256
     }
 
-    private fun request(index: Int, width: Int) {
-        val key = "$index:$width"
+    private fun request(index: Int, width: Int, toLow: Boolean = false) {
+        val key = "$index:$width:$toLow"
         synchronized(pending) { if (!pending.add(key)) return }
-        handler.post {
-            val bmp = renderSync(index, width)
+        val job = Runnable {
+            val raw = renderSync(index, width)
+            // PdfRenderer ARGB_8888 ister; saklarken RGB_565'e çevir (yarı bellek)
+            val bmp = raw?.let { r -> r.copy(Bitmap.Config.RGB_565, false).also { if (it != null) r.recycle() } ?: r }
             synchronized(pending) { pending.remove(key) }
-            if (bmp != null) main.post { cache.put(index, bmp); onReady() }
+            if (bmp != null) main.post { if (toLow) low.put(index, bmp) else cache.put(index, bmp); onReady() }
         }
+        // Düşük çözünürlüklüler sıranın önüne: hızlıca bir şey görünsün
+        if (toLow) handler.postAtFrontOfQueue(job) else handler.post(job)
     }
 
     /** Sadece render iş parçacığında çağrılmalı */

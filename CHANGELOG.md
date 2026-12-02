@@ -2,6 +2,19 @@
 
 All notable changes to NeatInk are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.4.3] — 2026-12-02
+
+### Fixed
+- **Blank pages while scrolling**: pages whose cached drawing was dropped by Android are redrawn automatically. Pages no longer stay white until you put down a dot, including newly added lined pages.
+- **Flicker while scrolling**: removed the extra hardware layer behind the canvas.
+- **Large PDFs**: page images use half the memory, so twice as many fit in the cache. A low-resolution copy shows while the sharp one loads, and neighbouring pages are prepared in advance.
+
+### Added
+- **Swipe left/right** with one finger to turn pages.
+- **Page scrubber** on the right edge: drag it to move through hundreds of pages quickly, with a page-number bubble.
+- **Go to page**: tap the page indicator to jump with a slider or by typing the number, or to the first or last page.
+- **Reopen where you left off**: each note opens at the last page you were on.
+
 ## [1.4.2] — 2026-11-29
 
 ### Added
@@ -76,6 +89,7 @@ All notable changes to NeatInk are documented here. The format follows [Keep a C
 ### Added
 - First public release: five pressure pens, eraser, lasso, shape snapping, PDF import and annotation, solution space, cut question, PDF export, handwriting auto-fix with selectable fonts, Xiaomi pen buttons, English/Turkish UI and an update check.
 
+[1.4.3]: https://github.com/Poyraxx/NeatInk/releases/tag/v1.4.3
 [1.4.2]: https://github.com/Poyraxx/NeatInk/releases/tag/v1.4.2
 [1.4.1]: https://github.com/Poyraxx/NeatInk/releases/tag/v1.4.1
 [1.4.0]: https://github.com/Poyraxx/NeatInk/releases/tag/v1.4.0

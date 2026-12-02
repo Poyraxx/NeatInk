@@ -120,6 +120,13 @@ import com.xaser.note.recognition.Beautifier
 import com.xaser.note.recognition.MathLayout
 import com.xaser.note.recognition.MathText
 import kotlin.math.abs
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.roundToInt
 import com.xaser.note.recognition.InkRecognizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -161,6 +168,7 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
     var fixFont by remember { mutableStateOf(prefs.getString("fixFont", NoteFonts.DEFAULT_FIX)!!) }
     var marginDialog by remember { mutableStateOf(false) }
     var examOpen by remember { mutableStateOf(false) }
+    var goToDialog by remember { mutableStateOf(false) }
     var retryEndDialog by remember { mutableStateOf(false) }
     var mistakeCrop by remember { mutableStateOf<Pair<Int, RectF>?>(null) }
     /** Eklenmeyi bekleyen resim: dosya adı, genişlik, yükseklik */
@@ -311,12 +319,15 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
         com.xaser.note.ink.XiaomiPenKeys.enable(context)
         pageInfo = 0 to doc.pages.size
         // Hata defterinden "kaynağa git": ilgili sayfaya kaydır
-        if (initialPage >= 0) view.post { view.scrollToPage(initialPage) }
+        // Hata defterinden gelindiyse o sayfa, değilse en son kalınan sayfa
+        val startPage = if (initialPage >= 0) initialPage else prefs.getInt("last_" + meta.id, 0)
+        if (startPage > 0) view.scrollToPage(startPage.coerceAtMost(doc.pages.size - 1))
         // Otomatik düzeltme açıksa modeli hemen ısıt: ilk düzeltme beklemesin
         if (view.autoBeautify) recognizer.warmUp()
         onDispose {
             // Tekrar çözümü açık kaldıysa çizilenleri kaybetme
             view.endRetry(keep = true)
+            prefs.edit().putInt("last_" + meta.id, view.currentPage).apply()
             com.xaser.note.ink.XiaomiPenKeys.disable(context)
             saveJob?.cancel()
             savePrefs()
@@ -486,7 +497,7 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
 
         // ---- Tuval ----
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            AndroidView({ view }, Modifier.fillMaxSize())
+            AndroidView({ view }, Modifier.fillMaxSize().clipToBounds())
 
             if (view.hideInk) {
                 Text(
@@ -498,12 +509,20 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
             }
             if (examOpen) ExamPanel(view, meta, { examOpen = false }, Modifier.align(Alignment.CenterEnd))
 
-            // Sayfa göstergesi
+            // Hızlı sayfa kaydırma çubuğu (sağ kenar)
+            if (pageInfo.second >= 4 && !examOpen) PageScrubber(
+                page = pageInfo.first, count = pageInfo.second,
+                onPage = { view.scrollToPage(it) },
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
+
+            // Sayfa göstergesi: dokununca "sayfaya git"
             Text(
                 "${pageInfo.first + 1} / ${pageInfo.second}",
-                color = Color.White, fontSize = 13.sp,
+                color = Color.White, fontSize = 14.sp,
                 modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(18.dp)
-                    .clip(RoundedCornerShape(14.dp)).background(Color(0x99000000)).padding(horizontal = 12.dp, vertical = 5.dp),
+                    .clip(RoundedCornerShape(14.dp)).background(Color(0x99000000))
+                    .clickable { goToDialog = true }.padding(horizontal = 14.dp, vertical = 7.dp),
             )
 
             // Kement seçim menüsü
@@ -551,6 +570,8 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
     }
 
     // ================= Diyaloglar =================
+    if (goToDialog) GoToPageDialog(pageInfo.first, pageInfo.second, { goToDialog = false }) { view.scrollToPage(it); goToDialog = false }
+
     pendingImage?.let { (name, bw, bh) ->
         ImageInsertDialog(
             file = store.imageFile(meta.id, name),
@@ -1052,6 +1073,80 @@ fun TemplatePickerDialog(adding: Boolean, current: PageTemplate, onDismiss: () -
             }
         },
         confirmButton = { TextButton({ onPick(sel, all) }) { Text(if (adding) L("Sayfa ekle", "Add page") else L("Uygula", "Apply"), color = Accent) } },
+        dismissButton = { TextButton(onDismiss) { Text(L("İptal", "Cancel")) } },
+    )
+}
+
+
+/**
+ * Sağ kenarda sürüklenebilir sayfa çubuğu: tutup kaydırınca sayfalar arasında hızla gezinilir,
+ * sürüklerken sayfa numarası balonu görünür.
+ */
+@Composable
+private fun PageScrubber(page: Int, count: Int, onPage: (Int) -> Unit, modifier: Modifier = Modifier) {
+    var dragging by remember { mutableStateOf(false) }
+    var dragPage by remember { mutableIntStateOf(page) }
+    val shown = if (dragging) dragPage else page
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier.fillMaxHeight(0.82f).width(56.dp).padding(end = 6.dp)
+            .pointerInput(count) {
+                fun pageAt(y: Float) = ((y / size.height).coerceIn(0f, 1f) * (count - 1)).roundToInt()
+                detectVerticalDragGestures(
+                    onDragStart = { o -> dragging = true; dragPage = pageAt(o.y); onPage(dragPage) },
+                    onDragEnd = { dragging = false },
+                    onDragCancel = { dragging = false },
+                ) { change, _ ->
+                    val p = pageAt(change.position.y)
+                    if (p != dragPage) { dragPage = p; onPage(p) }
+                }
+            }
+            .pointerInput(count) {
+                detectTapGestures { o -> onPage(((o.y / size.height).coerceIn(0f, 1f) * (count - 1)).roundToInt()) }
+            },
+    ) {
+        val frac = if (count <= 1) 0f else shown / (count - 1f)
+        val thumbH = 46.dp
+        val y = (maxHeight - thumbH) * frac
+        // İnce yol
+        Box(Modifier.align(Alignment.TopEnd).padding(end = 9.dp).width(4.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(Color(0x22000000)))
+        // Tutamaç
+        Box(Modifier.align(Alignment.TopEnd).offset(y = y).width(22.dp).height(thumbH)
+            .clip(RoundedCornerShape(11.dp)).background(if (dragging) Accent else Color(0xAA555555)))
+        if (dragging) Text(
+            "${shown + 1}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.TopEnd).offset(x = (-34).dp, y = y + 6.dp)
+                .clip(RoundedCornerShape(12.dp)).background(Color(0xDD000000)).padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+    }
+}
+
+/** Sayfaya git: kaydırıcı + numara + ilk/son */
+@Composable
+private fun GoToPageDialog(page: Int, count: Int, onDismiss: () -> Unit, onGo: (Int) -> Unit) {
+    var p by remember { mutableFloatStateOf(page.toFloat()) }
+    var text by remember { mutableStateOf((page + 1).toString()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(L("Sayfaya git", "Go to page")) },
+        text = {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(text, { v ->
+                        text = v.filter(Char::isDigit).take(5)
+                        text.toIntOrNull()?.let { p = (it - 1).coerceIn(0, count - 1).toFloat() }
+                    }, singleLine = true, modifier = Modifier.width(110.dp),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
+                    Text("  / $count", fontSize = 18.sp)
+                }
+                if (count > 1) Slider(p, { p = it; text = (it.roundToInt() + 1).toString() }, valueRange = 0f..(count - 1).toFloat(),
+                    colors = SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton({ onGo(0) }) { Text(L("İlk sayfa", "First page"), color = AccentDark) }
+                    TextButton({ onGo(count - 1) }) { Text(L("Son sayfa", "Last page"), color = AccentDark) }
+                }
+            }
+        },
+        confirmButton = { TextButton({ onGo(p.roundToInt().coerceIn(0, count - 1)) }) { Text(L("Git", "Go"), color = Accent) } },
         dismissButton = { TextButton(onDismiss) { Text(L("İptal", "Cancel")) } },
     )
 }

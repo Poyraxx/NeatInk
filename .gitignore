@@ -10,3 +10,9 @@ local.properties
 *.keystore
 captures/
 .DS_Store
+
+# Yerel çalışma dosyaları (depoya girmez)
+downloads/
+output/
+logs/
+.codex-attachments/
