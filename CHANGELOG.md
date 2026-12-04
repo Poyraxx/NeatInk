@@ -2,6 +2,18 @@
 
 All notable changes to NeatInk are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] — 2026-12-04
+
+### Added
+- **My Program** (Programım, next to Mistakes on the home screen): build a weekly study schedule like the ones prep schools hand out, with one row per subject and one column per day.
+- Subject rows (TYT Matematik, AYT Matematik, Biyoloji, TYT Fizik, AYT Fizik, Kimya, Dil Bilgisi / Sosyal…) can be renamed, recoloured, reordered, added and removed.
+- Fill a cell by picking a TYT/AYT topic from the built-in list (suggested by the row's subject, with search) or by typing it, and add a question count.
+- Colour any cell like a spreadsheet; long-press a cell to mark it done (✓).
+- Optional "Every day" row (e.g. Paragraf 20), student name, prepared-by and a note.
+- **Share as .pdx**: a NeatInk-only program file with a file name you choose. Send it over WhatsApp and the student opens it straight in NeatInk; an updated copy of the same program asks whether to update or keep both.
+- **Export as PDF** (A4 landscape, colours kept) and import .pdx files from the program list.
+- Programs are included in backups.
+
 ## [1.5.1] — 2026-12-04
 
 ### Fixed
