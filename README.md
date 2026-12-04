@@ -30,7 +30,7 @@ There is no App Store version. To install the `.ipa` you have to sign it yoursel
 ## Features
 
 ### Handwriting
-- Five pens with pressure support: **ballpoint, fountain pen, pencil, marker, highlighter**. Tap a selected pen again to change its width and color.
+- Five pens with pressure support: **ballpoint, fountain pen, pencil, marker, highlighter**. Tap a selected pen again to change its width and color: pick from the palettes or choose **any color** with the hue and shade picker.
 - **Stroke eraser** and **area eraser**.
 - **Lasso**: move, resize, recolor, copy, cut or delete strokes, images and text.
 - **Shapes**: draw a shape and hold the pen still for a moment. It snaps to a clean line, arrow, circle, ellipse, triangle, rectangle or polygon.
@@ -39,14 +39,23 @@ There is no App Store version. To install the `.ipa` you have to sign it yoursel
 - **Digitize images**: when adding an image, tick *Digitize*. Text and numbers in the image become editable text boxes (on-device OCR), and its lines and shapes become pen strokes. Clean shapes snap to circles, rectangles, triangles and lines. You can keep the original image behind the result. Math is handled too: superscripts and subscripts (x², a₁), fractions, √, π, ≠ and ± are rebuilt. Symbols such as ≤, ∫ and Σ may still be misread.
 - **Palm rejection**: only the pen draws and fingers scroll and zoom. Finger drawing can be turned on.
 
+### Moving through pages
+- **Swipe left/right** with one finger to turn pages.
+- **Page scrubber** on the right edge: drag it to move through hundreds of pages quickly, with a page-number bubble.
+- **Go to page**: tap the page indicator to jump with a slider or by typing the number, or to the first or last page.
+- **Reopen where you left off**: each note opens at the last page you were on.
+- Rotating the tablet or using split screen / floating windows keeps the open note and screen.
+
 ### Handwriting correction
 - **Auto-fix (✨)**: when it is on, words and numbers are cleaned up a moment after you stop writing.
 - **Long-press ✨** to pick the font used for the fixed text. There are 7 handwriting fonts and 3 plain fonts, all with full Turkish support (ç ğ ı İ ö ş ü).
 - Lasso a part of your writing and tap **Fix** to keep it handwritten but neat, or **To text** to turn it into plain typed text. When the recognizer is unsure, you can pick from its top suggestions.
-- Uses Google ML Kit Digital Ink Recognition with a Turkish model. The model (about 20 MB) is downloaded once and then works **fully offline**.
+- **Math-aware**: fractions are recognized (the bar is straightened, numerator and denominator read separately), **+ − = × ÷** are recognized from their shape, long lines are straightened instead of read as text, and fixed symbols keep the size and position of what you drew.
+- Turkish letters keep their dots and cedillas (**ü ö ş ç ğ İ**); a dot added later fixes the letter that is already text (u → ü, s → ş).
+- Uses Google ML Kit Digital Ink Recognition with a Turkish model (English when the app is in English). The model (about 20 MB) is downloaded once and then works **fully offline**.
 
 ### PDF study mode
-- **Import any PDF.** Each PDF page becomes a page you can write on, and the original file is never changed.
+- **Import any PDF.** Each PDF page becomes a page you can write on, and the original file is never changed. Large PDFs with hundreds of pages scroll smoothly: a low-resolution copy shows while the sharp page loads, and neighbouring pages are prepared in advance.
 - **Solution space**: extend a page to the right or below to get room for working.
 - **Cut question**: select a question on a PDF page. You can copy it to the clipboard, send it to a new note, or append it to the current note.
 - **Export as PDF** (share or save) with all your ink, including the extended margins.
