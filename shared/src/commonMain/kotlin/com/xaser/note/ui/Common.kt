@@ -1,12 +1,14 @@
 package com.xaser.note.ui
 
-import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import org.jetbrains.compose.resources.decodeToImageBitmap
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -17,30 +19,32 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.xaser.note.data.NoteStore
-import com.xaser.note.ink.PageRenderer
 import com.xaser.note.model.PenType
-import com.xaser.note.recognition.InkRecognizer
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
-/** Uygulama genelinde paylaşılan nesneler */
+/** Uygulama genelinde paylaşılan nesneler (her iki platformda aynı) */
 object AppState {
     lateinit var store: NoteStore
-    lateinit var renderer: PageRenderer
-    private val recognizerTr by lazy { InkRecognizer("tr") }
-    private val recognizerEn by lazy { InkRecognizer("en") }
-    /** Uygulama diline göre el yazısı modeli (Türkçe / İngilizce) */
-    val recognizer: InkRecognizer get() = if (com.xaser.note.Lang.isEnglish) recognizerEn else recognizerTr
     val mistakes by lazy { com.xaser.note.data.MistakeStore(store.root) }
     val study by lazy { com.xaser.note.data.StudyStore(store.root) }
     val examLog by lazy { com.xaser.note.data.ExamLogStore(store.root) }
 
-    fun init(context: Context) {
+    fun init() {
         if (!::store.isInitialized) store = NoteStore(com.xaser.note.filesDir())
-        if (!::renderer.isInitialized) renderer = PageRenderer(context.applicationContext)
     }
+}
+
+/** Platformun ortak ekranlara verdiği kancalar (Android: MainActivity, iOS: MainViewController) */
+object Host {
+    const val REPO_URL = "https://github.com/Poyraxx/NeatInk"
+    var versionName: String = ""
+    /** null ise ayarlarda yedekleme bölümü gizlenir */
+    var onBackup: (() -> Unit)? = null
+    var onRestore: (() -> Unit)? = null
+
+    class Update(val versionName: String, val url: String)
+    /** Yeni sürüm varsa ayarlarda ve ana ekranda bant gösterilir (yalnızca Android doldurur) */
+    var update by androidx.compose.runtime.mutableStateOf<Update?>(null)
+    var onDismissUpdate: () -> Unit = { update = null }
 }
 
 val Accent = Color(0xFFFF9800)
@@ -68,15 +72,18 @@ val HighlighterPalette = listOf(
     0xFFFFEB3B, 0xFF8BC34A, 0xFF4DD0E1, 0xFFFF80AB, 0xFFFFB74D, 0xFFB39DDB,
 ).map { it.toInt() }
 
+/** Dosyadan resim (küçük resim, hata sorusu fotoğrafı); okunamazsa null */
+fun loadImage(f: com.xaser.note.io.File): androidx.compose.ui.graphics.ImageBitmap? =
+    if (!f.exists()) null
+    else runCatching { f.readBytes().decodeToImageBitmap() }.getOrNull()
+
 fun formatDate(t: Long): String {
-    val now = Calendar.getInstance()
-    val c = Calendar.getInstance().apply { timeInMillis = t }
-    val tr = com.xaser.note.appLocale()
+    val now = com.xaser.note.Dates.local(com.xaser.note.nowMillis())
+    val c = com.xaser.note.Dates.local(t)
     return when {
-        now.get(Calendar.YEAR) == c.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == c.get(Calendar.DAY_OF_YEAR) ->
-            SimpleDateFormat("HH:mm", tr).format(Date(t))
-        now.get(Calendar.YEAR) == c.get(Calendar.YEAR) -> SimpleDateFormat("d MMMM", tr).format(Date(t))
-        else -> SimpleDateFormat("d MMM yyyy", tr).format(Date(t))
+        now.date == c.date -> com.xaser.note.Fmt.date(t, "HH:mm")
+        now.year == c.year -> com.xaser.note.Fmt.date(t, "d MMMM")
+        else -> com.xaser.note.Fmt.date(t, "d MMM yyyy")
     }
 }
 

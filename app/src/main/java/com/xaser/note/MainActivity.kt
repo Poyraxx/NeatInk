@@ -55,7 +55,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         AndroidPlatform.init(this)
         Lang.init()
-        AppState.init(this)
+        AppState.init()
+        com.xaser.note.ui.EditorDeps.init(this)
+        com.xaser.note.ui.Host.versionName = UpdateChecker.currentVersionName(this)
         // Önceki oturumdan açık kalmış olabilir
         com.xaser.note.ink.XiaomiPenKeys.disable(this)
         handleIntent(intent)
@@ -140,6 +142,32 @@ private fun App(incomingPdf: Uri?, consumeIncoming: () -> Unit) {
             if (ok) { store.add(meta); version++; open = meta }
             else { store.dir(meta.id).deleteRecursively(); Toast.makeText(context, L("PDF açılamadı (şifreli veya bozuk olabilir)", "Could not open PDF (it may be encrypted or damaged)"), Toast.LENGTH_LONG).show() }
         }
+    }
+
+    fun toast(s: String) = Toast.makeText(context, s, Toast.LENGTH_LONG).show()
+    val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openOutputStream(uri)!!.use { com.xaser.note.data.Backup.export(store, it) } }.isSuccess
+            }
+            toast(if (ok) L("Yedek kaydedildi", "Backup saved") else L("Yedek alınamadı", "Backup failed"))
+        }
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val r = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openInputStream(uri)!!.use { com.xaser.note.data.Backup.import(store, AppState.mistakes, it, context.cacheDir, AppState.study, AppState.examLog) } }
+            }
+            r.onSuccess { toast(L("${it.notes} not ve ${it.mistakes} hata sorusu geri yüklendi", "Restored ${it.notes} notes and ${it.mistakes} mistakes")); version++ }
+             .onFailure { toast(L("Geri yüklenemedi: ", "Restore failed: ") + (it.message ?: "")) }
+        }
+    }
+    // Ortak ayarlar penceresindeki yedekleme düğmeleri
+    com.xaser.note.ui.Host.onBackup = {
+        backupLauncher.launch("NeatInk-" + Fmt.date(nowMillis(), "yyyy-MM-dd") + ".zip")
+    }
+    com.xaser.note.ui.Host.onRestore = {
+        restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed"))
     }
 
     val pickPdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->

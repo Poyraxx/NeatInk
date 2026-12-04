@@ -1,7 +1,6 @@
 package com.xaser.note.ui
 
-import android.graphics.BitmapFactory
-import androidx.activity.compose.BackHandler
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -59,7 +58,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -180,8 +178,8 @@ fun MistakeScreen(onBack: () -> Unit, onOpenSource: (String, Int) -> Unit, onSol
         } else {
             MistakeDetail(m, inReview = true, progress = "${reviewIndex + 1} / ${pool.size}",
                 onClose = { review = null; version++ },
-                onLearned = { m.learned = true; m.reviews++; m.lastReview = System.currentTimeMillis(); ms.save(); reviewIndex++ },
-                onAgain = { m.reviews++; m.lastReview = System.currentTimeMillis(); ms.save(); reviewIndex++ },
+                onLearned = { m.learned = true; m.reviews++; m.lastReview = com.xaser.note.nowMillis(); ms.save(); reviewIndex++ },
+                onAgain = { m.reviews++; m.lastReview = com.xaser.note.nowMillis(); ms.save(); reviewIndex++ },
                 onDelete = { ms.delete(m); reviewIndex++ },
                 onOpenSource = { review = null; onOpenSource(m.sourceNoteId, m.sourcePage) },
                 onSolve = { review = null; onSolve(m) },
@@ -202,9 +200,9 @@ private fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun MistakeCard(m: Mistake, onClick: () -> Unit) {
-    val bmp = remember(m.id) { runCatching { BitmapFactory.decodeFile(AppState.mistakes.imageFile(m).absolutePath) }.getOrNull() }
+    val bmp = remember(m.id) { loadImage(AppState.mistakes.imageFile(m)) }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg).clickable(onClick = onClick).padding(12.dp)) {
-        if (bmp != null) Image(bmp.asImageBitmap(), null, contentScale = ContentScale.FillWidth,
+        if (bmp != null) Image(bmp, null, contentScale = ContentScale.FillWidth,
             modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, Color(0xFFEEEEEE), RoundedCornerShape(8.dp)))
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -230,7 +228,7 @@ private fun MistakeDetail(
     onClose: () -> Unit, onLearned: () -> Unit, onAgain: () -> Unit, onDelete: () -> Unit,
     onOpenSource: () -> Unit, onSolve: () -> Unit, onEdit: (String, String) -> Unit,
 ) {
-    val bmp = remember(m.id) { runCatching { BitmapFactory.decodeFile(AppState.mistakes.imageFile(m).absolutePath) }.getOrNull() }
+    val bmp = remember(m.id) { loadImage(AppState.mistakes.imageFile(m)) }
     var showAnswer by remember(m.id) { mutableStateOf(false) }
     var editing by remember(m.id) { mutableStateOf(false) }
     var confirmDelete by remember(m.id) { mutableStateOf(false) }
@@ -247,7 +245,7 @@ private fun MistakeDetail(
                 IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.Delete, L("Sil", "Delete")) }
             }
             Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), contentAlignment = Alignment.TopCenter) {
-                if (bmp != null) Image(bmp.asImageBitmap(), null, contentScale = ContentScale.FillWidth,
+                if (bmp != null) Image(bmp, null, contentScale = ContentScale.FillWidth,
                     modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White))
             }
             if (m.correctAnswer.isNotBlank()) {

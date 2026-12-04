@@ -146,8 +146,8 @@ private const val PREFS = "editor"
 fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOpenNote: (NoteMeta) -> Unit) {
     val context = LocalContext.current
     val store = AppState.store
-    val renderer = AppState.renderer
-    val recognizer = AppState.recognizer
+    val renderer = EditorDeps.renderer
+    val recognizer = EditorDeps.recognizer
     val scope = rememberCoroutineScope()
     val prefs = remember { context.getSharedPreferences(PREFS, 0) }
 
@@ -1056,7 +1056,7 @@ fun templateName(t: PageTemplate) = when (t) {
 fun TemplatePickerDialog(adding: Boolean, current: PageTemplate, onDismiss: () -> Unit, onPick: (PageTemplate, Boolean) -> Unit) {
     var sel by remember { mutableStateOf(current) }
     var all by remember { mutableStateOf(false) }
-    val previews = remember { PageTemplate.entries.associateWith { AppState.renderer.templatePreview(it, 220).asImageBitmap() } }
+    val previews = remember { PageTemplate.entries.associateWith { EditorDeps.renderer.templatePreview(it, 220).asImageBitmap() } }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (adding) L("Yeni sayfa", "New page") else L("Sayfa şablonu", "Page template")) },

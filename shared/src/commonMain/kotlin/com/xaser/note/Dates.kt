@@ -26,4 +26,13 @@ object Dates {
 
     /** Yerel tarih → o günün UTC gece yarısı */
     fun utcMillis(d: LocalDate): Long = d.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
+
+    /** Tarih seçicinin başlangıç değeri: yerel [t] gününün UTC gece yarısı */
+    fun toPicker(t: Long): Long = utcMillis(local(t).date)
+
+    /** Tarih seçicinin verdiği gün → yerel saatte o günün [hour]:[minute]'ı */
+    fun fromPicker(ms: Long, hour: Int, minute: Int = 0): Long {
+        val d = utcDate(ms)
+        return of(d.year, d.month.ordinal + 1, d.day, hour, minute)
+    }
 }

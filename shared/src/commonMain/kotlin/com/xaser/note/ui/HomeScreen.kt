@@ -1,6 +1,5 @@
 package com.xaser.note.ui
 
-import android.graphics.BitmapFactory
 import com.xaser.note.L
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -46,7 +45,6 @@ import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Timer
-import kotlinx.coroutines.launch
 import androidx.compose.material.icons.outlined.TextSnippet
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -67,7 +65,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,28 +95,6 @@ fun HomeScreen(
     var moveDialog by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var settingsDialog by remember { mutableStateOf(false) }
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    fun toast(s: String) = android.widget.Toast.makeText(ctx, s, android.widget.Toast.LENGTH_LONG).show()
-    val backupLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        if (uri != null) scope.launch {
-            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching { ctx.contentResolver.openOutputStream(uri)!!.use { com.xaser.note.data.Backup.export(store, it) } }.isSuccess
-            }
-            toast(if (ok) L("Yedek kaydedildi", "Backup saved") else L("Yedek alınamadı", "Backup failed"))
-        }
-    }
-    val restoreLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching { ctx.contentResolver.openInputStream(uri)!!.use { com.xaser.note.data.Backup.import(store, AppState.mistakes, it, ctx.cacheDir, AppState.study, AppState.examLog) } }
-            }
-            r.onSuccess { toast(L("${it.notes} not ve ${it.mistakes} hata sorusu geri yüklendi", "Restored ${it.notes} notes and ${it.mistakes} mistakes")); onChanged() }
-             .onFailure { toast(L("Geri yüklenemedi: ", "Restore failed: ") + (it.message ?: "")) }
-        }
-    }
     val selected = remember { mutableStateListOf<String>() }
     val selecting = selected.isNotEmpty()
 
@@ -179,8 +154,8 @@ fun HomeScreen(
                 ) {
                     Icon(Icons.Outlined.Timer, null, tint = Color(0xFF2E7D32), modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    val days = Countdown.daysLeft(ctx)
-                    Text(L("Çalışma", "Study") + if (days > 0) " · " + Countdown.title(ctx) + L("'ye $days gün", ": $days days") else "", color = TextPrimary, fontSize = 15.sp)
+                    val days = Countdown.daysLeft()
+                    Text(L("Çalışma", "Study") + if (days > 0) " · " + Countdown.title() + L("'ye $days gün", ": $days days") else "", color = TextPrimary, fontSize = 15.sp)
                 }
                 // Hata defteri girişi
                 Row(
@@ -278,11 +253,7 @@ fun HomeScreen(
         }
     }
 
-    if (settingsDialog) SettingsDialog(
-        onDismiss = { settingsDialog = false },
-        onBackup = { settingsDialog = false; backupLauncher.launch("NeatInk-" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) + ".zip") },
-        onRestore = { settingsDialog = false; restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")) },
-    )
+    if (settingsDialog) SettingsDialog(onDismiss = { settingsDialog = false })
     if (newFolderDialog) {
         NameDialog(L("Yeni klasör", "New folder"), "", { newFolderDialog = false }) { name ->
             if (name.isNotBlank() && name !in store.folders) { store.folders.add(name.trim()); store.saveIndex() }
@@ -348,7 +319,7 @@ private fun BottomAction(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 private fun NoteCard(n: NoteMeta, version: Int, selecting: Boolean, checked: Boolean, onClick: () -> Unit, onLong: () -> Unit) {
     val thumb = remember(n.id, n.updated, version) {
         if (n.type == NoteType.TEXT) null
-        else AppState.store.thumbFile(n.id).takeIf { it.exists() }?.let { runCatching { BitmapFactory.decodeFile(it.absolutePath) }.getOrNull() }
+        else AppState.store.thumbFile(n.id).takeIf { it.exists() }?.let { loadImage(it) }
     }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg)
@@ -357,7 +328,7 @@ private fun NoteCard(n: NoteMeta, version: Int, selecting: Boolean, checked: Boo
             .padding(14.dp),
     ) {
         if (thumb != null) {
-            Image(thumb.asImageBitmap(), null, contentScale = ContentScale.Crop,
+            Image(thumb, null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth().heightIn(max = 230.dp).clip(RoundedCornerShape(8.dp))
                     .border(1.dp, Color(0xFFEEEEEE), RoundedCornerShape(8.dp)))
             Spacer(Modifier.height(10.dp))

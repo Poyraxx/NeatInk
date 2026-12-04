@@ -22,6 +22,8 @@ kotlin {
     compilerOptions {
         optIn.add("kotlin.uuid.ExperimentalUuidApi")
         optIn.add("kotlin.time.ExperimentalTime")
+        optIn.add("androidx.compose.ui.ExperimentalComposeUiApi")
+        optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
     sourceSets {

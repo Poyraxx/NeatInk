@@ -1,6 +1,6 @@
 package com.xaser.note.ui
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.ui.backhandler.BackHandler
 import com.xaser.note.L
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box

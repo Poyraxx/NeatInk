@@ -1,7 +1,6 @@
 package com.xaser.note.ui
 
-import android.content.Context
-import androidx.activity.compose.BackHandler
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -48,34 +46,34 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xaser.note.model.Yks
-import org.json.JSONObject
-import java.text.NumberFormat
-import java.util.Locale
+import com.xaser.note.Fmt
+import com.xaser.note.Prefs
+import com.xaser.note.json.JSONObject
 
-private val trNum = NumberFormat.getInstance(Locale.forLanguageTag("tr"))
-private fun fmt2(d: Double) = "%.2f".format(Locale.forLanguageTag("tr"), d)
-private fun fmtNet(d: Double) = if (d == Math.floor(d)) d.toLong().toString() else "%.2f".format(Locale.forLanguageTag("tr"), d)
+private fun fmt2(d: Double) = Fmt.dec(d, 2, tr = true)
+private fun fmtNet(d: Double) = if (d == kotlin.math.floor(d)) d.toLong().toString() else Fmt.dec(d, 2, tr = true)
+private fun trNum(n: Number) = Fmt.thousands(n.toLong(), tr = true)
 
 /** Girişleri hatırla (uygulama kapanınca kaybolmasın) */
-private fun loadInputs(ctx: Context): Map<String, String> = runCatching {
-    val o = JSONObject(ctx.getSharedPreferences("yks", 0).getString("inputs", "{}")!!)
+private fun loadInputs(): Map<String, String> = runCatching {
+    val o = JSONObject(Prefs("yks").getString("inputs", "{}"))
     o.keys().asSequence().associateWith { o.getString(it) }
 }.getOrDefault(emptyMap())
 
-private fun saveInputs(ctx: Context, m: Map<String, String>) {
-    ctx.getSharedPreferences("yks", 0).edit().putString("inputs", JSONObject(m).toString()).apply()
+private fun saveInputs(m: Map<String, String>) {
+    val o = JSONObject(); m.forEach { (k, v) -> o.put(k, v) }
+    Prefs("yks").putString("inputs", o.toString())
 }
 
 /** YKS net, puan ve tahmini sıralama hesaplayıcı (Türkçe arayüzde gösterilir) */
 @Composable
 fun YksScreen(onBack: () -> Unit) {
-    val ctx = LocalContext.current
     BackHandler { onBack() }
-    val inp = remember { mutableStateMapOf<String, String>().apply { putAll(loadInputs(ctx)) } }
+    val inp = remember { mutableStateMapOf<String, String>().apply { putAll(loadInputs()) } }
     var type by remember { mutableStateOf(inp["type"] ?: "SAY") }
     var broken by remember { mutableStateOf(inp["broken"] == "1") }
 
-    fun set(k: String, v: String) { inp[k] = v; saveInputs(ctx, inp.toMap()) }
+    fun set(k: String, v: String) { inp[k] = v; saveInputs(inp.toMap()) }
     fun int(k: String) = inp[k]?.toIntOrNull() ?: 0
 
     // Netler
@@ -92,7 +90,7 @@ fun YksScreen(onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Geri") }
             Text("YKS Hesaplama", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(1f))
-            TextButton({ inp.keys.filter { it.endsWith("_d") || it.endsWith("_y") }.forEach { inp.remove(it) }; saveInputs(ctx, inp.toMap()) }) {
+            TextButton({ inp.keys.filter { it.endsWith("_d") || it.endsWith("_y") }.forEach { inp.remove(it) }; saveInputs(inp.toMap()) }) {
                 Text("Temizle", color = AccentDark)
             }
         }
@@ -221,9 +219,9 @@ private fun ResultCard(title: String, net: Double, raw: Double, placement: Doubl
         Text("Tahmini sıralama" + if (placement == null) " (diploma notu girilmedi)" else "", color = TextSecondary, fontSize = 13.sp)
         Text(
             when (est.note) {
-                Yks.RankEstimate.Note.EXACT_RANGE -> "≈ " + trNum.format(est.rank)
-                Yks.RankEstimate.Note.ABOVE_DATA -> if (rankType == "TYT") "İlk ${trNum.format(est.rank)} içinde" else "İlk ${trNum.format(est.rank)} içinde 🎯"
-                Yks.RankEstimate.Note.BELOW_DATA -> trNum.format(est.rank) + "+"
+                Yks.RankEstimate.Note.EXACT_RANGE -> "≈ " + trNum(est.rank)
+                Yks.RankEstimate.Note.ABOVE_DATA -> if (rankType == "TYT") "İlk ${trNum(est.rank)} içinde" else "İlk ${trNum(est.rank)} içinde 🎯"
+                Yks.RankEstimate.Note.BELOW_DATA -> trNum(est.rank) + "+"
                 Yks.RankEstimate.Note.NO_DATA -> "Veri yok"
             },
             fontSize = 26.sp, fontWeight = FontWeight.Bold,

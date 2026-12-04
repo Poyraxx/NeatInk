@@ -3,9 +3,6 @@ package com.xaser.note
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -22,11 +19,10 @@ object UpdateChecker {
     const val RELEASES_URL = "$REPO_URL/releases/latest"
     private const val VERSION_URL = "https://raw.githubusercontent.com/Poyraxx/NeatInk/main/version.json"
 
-    class Update(val versionName: String, val url: String)
-
-    /** Yeni sürüm varsa dolu */
-    var available by mutableStateOf<Update?>(null)
-        private set
+    /** Yeni sürüm varsa dolu (ortak ekranlar Host.update'i okur) */
+    var available: com.xaser.note.ui.Host.Update?
+        get() = com.xaser.note.ui.Host.update
+        private set(v) { com.xaser.note.ui.Host.update = v }
 
     private var checked = false
 
@@ -58,7 +54,7 @@ object UpdateChecker {
                     if (c.responseCode != 200) return@runCatching null
                     val o = JSONObject(c.inputStream.bufferedReader().readText())
                     val code = o.getLong("versionCode")
-                    if (code > mine) Update(o.optString("versionName", "?"), o.optString("url", RELEASES_URL)) else null
+                    if (code > mine) com.xaser.note.ui.Host.Update(o.optString("versionName", "?"), o.optString("url", RELEASES_URL)) else null
                 } finally { c.disconnect() }
             }.getOrNull()
         }

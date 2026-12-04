@@ -1,12 +1,6 @@
 package com.xaser.note.ui
 
-import android.app.DatePickerDialog
-import android.content.Context
-import android.media.AudioManager
-import android.media.ToneGenerator
-import android.os.VibrationEffect
-import android.os.Vibrator
-import androidx.activity.compose.BackHandler
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,8 +53,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -72,76 +64,74 @@ import com.xaser.note.Lang
 import com.xaser.note.data.StudyEntry
 import com.xaser.note.data.StudyStore
 import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
+import com.xaser.note.Dates
+import com.xaser.note.Fmt
+import com.xaser.note.Prefs
+import com.xaser.note.nowMillis
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberDatePickerState
 
 // ================= Geri sayım =================
 
 /** ÖSYM 2027 takvimi: TYT 19 Haziran 2027 */
-private val DEFAULT_EXAM: Long = Calendar.getInstance().apply { set(2027, Calendar.JUNE, 19, 10, 15, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
+private val DEFAULT_EXAM: Long get() = Dates.of(2027, 6, 19, 10, 15)
 
 object Countdown {
-    private fun p(ctx: Context) = ctx.getSharedPreferences("study", 0)
-    fun date(ctx: Context): Long = p(ctx).getLong("examDate", DEFAULT_EXAM)
-    fun title(ctx: Context): String = p(ctx).getString("examTitle", null) ?: "YKS"
-    fun set(ctx: Context, date: Long, title: String) = p(ctx).edit().putLong("examDate", date).putString("examTitle", title).apply()
+    private fun p() = Prefs("study")
+    fun date(): Long = p().getLong("examDate", DEFAULT_EXAM)
+    fun title(): String = p().getString("examTitle", "YKS")
+    fun set(date: Long, title: String) { p().putLong("examDate", date); p().putString("examTitle", title) }
 
     /** Sınava kalan gün (bugün sınavsa 0, geçtiyse negatif) */
-    fun daysLeft(ctx: Context, now: Long = System.currentTimeMillis()): Long =
-        (StudyStore.dayStart(date(ctx)) - StudyStore.dayStart(now)) / 86_400_000L
+    fun daysLeft(now: Long = nowMillis()): Long =
+        (StudyStore.dayStart(date()) - StudyStore.dayStart(now)) / 86_400_000L
 }
 
 // ================= Pomodoro durumu =================
 
 /** Uygulama kapansa da doğru kalsın diye bitiş zamanı saklanır */
-private class Pomo(ctx: Context) {
-    private val sp = ctx.getSharedPreferences("study", 0)
+private class Pomo {
+    private val sp = Prefs("study")
     var focusMin = sp.getInt("focusMin", 25)
     var shortMin = sp.getInt("shortMin", 5)
     var longMin = sp.getInt("longMin", 15)
-    var phase = sp.getString("phase", "focus")!! // focus | short | long
+    var phase = sp.getString("phase", "focus") // focus | short | long
     var running = sp.getBoolean("running", false)
     var endAt = sp.getLong("endAt", 0L)
     var leftMs = sp.getLong("leftMs", focusMin * 60_000L)
     var cycle = sp.getInt("cycle", 0)
-    var subject = sp.getString("subject", "")!!
+    var subject = sp.getString("subject", "")
 
-    fun save() = sp.edit().putInt("focusMin", focusMin).putInt("shortMin", shortMin).putInt("longMin", longMin)
-        .putString("phase", phase).putBoolean("running", running).putLong("endAt", endAt).putLong("leftMs", leftMs)
-        .putInt("cycle", cycle).putString("subject", subject).apply()
+    fun save() {
+        sp.putInt("focusMin", focusMin); sp.putInt("shortMin", shortMin); sp.putInt("longMin", longMin)
+        sp.putString("phase", phase); sp.putBoolean("running", running); sp.putLong("endAt", endAt); sp.putLong("leftMs", leftMs)
+        sp.putInt("cycle", cycle); sp.putString("subject", subject)
+    }
 
     fun phaseMin() = when (phase) { "short" -> shortMin; "long" -> longMin; else -> focusMin }
     fun remaining(now: Long) = if (running) endAt - now else leftMs
 }
 
-private fun alarm(ctx: Context) {
-    runCatching {
-        ctx.getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400), -1))
-    }
-    runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90).startTone(ToneGenerator.TONE_PROP_BEEP2, 700) }
-}
-
-private fun mmss(ms: Long): String { val s = (ms.coerceAtLeast(0) + 999) / 1000; return "%02d:%02d".format(s / 60, s % 60) }
+private fun mmss(ms: Long): String { val s = (ms.coerceAtLeast(0) + 999) / 1000; return Fmt.pad2(s / 60) + ":" + Fmt.pad2(s % 60) }
 
 // ================= Ekran =================
 
 @Composable
 fun StudyScreen(onBack: () -> Unit) {
-    val ctx = LocalContext.current
     BackHandler { onBack() }
     val study = AppState.study
-    val pomo = remember { Pomo(ctx) }
+    val pomo = remember { Pomo() }
     var tick by remember { mutableIntStateOf(0) }
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(nowMillis()) }
     var askQuestions by remember { mutableStateOf<StudyEntry?>(null) }
     var addManual by remember { mutableStateOf(false) }
     var editCountdown by remember { mutableStateOf(false) }
     var pomoSettings by remember { mutableStateOf(false) }
 
     // Ekran açık kalsın (sayaç çalışırken)
-    val view = LocalView.current
-    DisposableEffect(pomo.running, tick) { view.keepScreenOn = pomo.running; onDispose { view.keepScreenOn = false } }
+    com.xaser.note.KeepScreenOn(pomo.running)
 
     fun finishPhase() {
         if (pomo.phase == "focus") {
@@ -153,13 +143,13 @@ fun StudyScreen(onBack: () -> Unit) {
         } else pomo.phase = "focus"
         pomo.leftMs = pomo.phaseMin() * 60_000L
         // Mola otomatik başlasın; odak için kullanıcı başlatsın
-        if (pomo.phase != "focus") { pomo.running = true; pomo.endAt = System.currentTimeMillis() + pomo.leftMs } else pomo.running = false
-        pomo.save(); alarm(ctx); tick++
+        if (pomo.phase != "focus") { pomo.running = true; pomo.endAt = nowMillis() + pomo.leftMs } else pomo.running = false
+        pomo.save(); com.xaser.note.alarmFeedback(); tick++
     }
 
     LaunchedEffect(pomo.running, tick) {
         while (pomo.running) {
-            now = System.currentTimeMillis()
+            now = nowMillis()
             if (pomo.remaining(now) <= 0) { finishPhase(); break }
             delay(300)
         }
@@ -180,7 +170,7 @@ fun StudyScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(14.dp))
                 PomodoroCard(pomo, now, tick,
                     onStartPause = {
-                        val t = System.currentTimeMillis()
+                        val t = nowMillis()
                         if (pomo.running) { pomo.leftMs = pomo.endAt - t; pomo.running = false }
                         else { pomo.endAt = t + pomo.leftMs; pomo.running = true; now = t }
                         pomo.save(); tick++
@@ -216,8 +206,10 @@ fun StudyScreen(onBack: () -> Unit) {
         study.add(StudyEntry(subject = s.ifBlank { L("Genel", "General") }, minutes = 0, questions = q, correct = d, wrong = y)); addManual = false; tick++
     }
     if (editCountdown) {
-        var title by remember { mutableStateOf(Countdown.title(ctx)) }
-        var date by remember { mutableLongStateOf(Countdown.date(ctx)) }
+        var title by remember { mutableStateOf(Countdown.title()) }
+        var date by remember { mutableLongStateOf(Countdown.date()) }
+        var pickExamDate by remember { mutableStateOf(false) }
+        if (pickExamDate) ExamDatePicker(date, { pickExamDate = false }) { date = it; pickExamDate = false }
         AlertDialog(
             onDismissRequest = { editCountdown = false },
             title = { Text(L("Geri sayım", "Countdown")) },
@@ -225,16 +217,12 @@ fun StudyScreen(onBack: () -> Unit) {
                 Column {
                     OutlinedTextField(title, { title = it }, label = { Text(L("Sınav adı", "Exam name")) }, singleLine = true)
                     Spacer(Modifier.height(10.dp))
-                    TextButton({
-                        val c = Calendar.getInstance().apply { timeInMillis = date }
-                        DatePickerDialog(ctx, { _, y, m, d -> date = Calendar.getInstance().apply { set(y, m, d, 10, 0, 0) }.timeInMillis },
-                            c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show()
-                    }) { Text(SimpleDateFormat("d MMMM yyyy, EEEE", com.xaser.note.appLocale()).format(Date(date)), color = AccentDark, fontSize = 17.sp) }
+                    TextButton({ pickExamDate = true }) { Text(Fmt.date(date, "d MMMM yyyy, EEEE"), color = AccentDark, fontSize = 17.sp) }
                     Text(L("Varsayılan: ÖSYM 2027 takvimi — TYT 19 Haziran 2027", "Default: ÖSYM 2027 calendar — TYT 19 June 2027"), color = TextSecondary, fontSize = 12.sp)
                 }
             },
-            confirmButton = { TextButton({ Countdown.set(ctx, date, title.trim().ifBlank { "YKS" }); editCountdown = false; tick++ }) { Text(L("Kaydet", "Save"), color = Accent) } },
-            dismissButton = { TextButton({ Countdown.set(ctx, DEFAULT_EXAM, "YKS"); editCountdown = false; tick++ }) { Text(L("Varsayılana dön", "Reset")) } },
+            confirmButton = { TextButton({ Countdown.set(date, title.trim().ifBlank { "YKS" }); editCountdown = false; tick++ }) { Text(L("Kaydet", "Save"), color = Accent) } },
+            dismissButton = { TextButton({ Countdown.set(DEFAULT_EXAM, "YKS"); editCountdown = false; tick++ }) { Text(L("Varsayılana dön", "Reset")) } },
         )
     }
     if (pomoSettings) {
@@ -280,12 +268,11 @@ private fun Card(content: @Composable () -> Unit) {
 
 @Composable
 private fun CountdownCard(onEdit: () -> Unit) {
-    val ctx = LocalContext.current
-    val days = Countdown.daysLeft(ctx)
+    val days = Countdown.daysLeft()
     Card {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(Countdown.title(ctx), color = TextSecondary, fontSize = 15.sp)
+                Text(Countdown.title(), color = TextSecondary, fontSize = 15.sp)
                 Text(
                     when {
                         days > 0 -> L("$days gün kaldı", "$days days left")
@@ -294,7 +281,7 @@ private fun CountdownCard(onEdit: () -> Unit) {
                     },
                     fontSize = 34.sp, fontWeight = FontWeight.Bold, color = AccentDark,
                 )
-                Text(SimpleDateFormat("d MMMM yyyy, EEEE", com.xaser.note.appLocale()).format(Date(Countdown.date(ctx))), color = TextSecondary, fontSize = 13.sp)
+                Text(Fmt.date(Countdown.date(), "d MMMM yyyy, EEEE"), color = TextSecondary, fontSize = 13.sp)
                 if (days > 0) Text(L("≈ ${days / 7} hafta", "≈ ${days / 7} weeks"), color = TextSecondary, fontSize = 13.sp)
             }
             IconButton(onClick = onEdit) { Icon(Icons.Outlined.Edit, L("Düzenle", "Edit"), tint = TextSecondary) }
@@ -353,8 +340,8 @@ private fun PomodoroCard(
 private fun TodayCard(tick: Int, onAdd: () -> Unit) {
     @Suppress("UNUSED_EXPRESSION") tick
     val study = AppState.study
-    val (min, q) = study.dayTotals(System.currentTimeMillis())
-    val today = study.entries.filter { StudyStore.dayStart(it.time) == StudyStore.dayStart(System.currentTimeMillis()) }
+    val (min, q) = study.dayTotals(nowMillis())
+    val today = study.entries.filter { StudyStore.dayStart(it.time) == StudyStore.dayStart(nowMillis()) }
     val d = today.sumOf { it.correct }; val y = today.sumOf { it.wrong }
     Card {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -392,12 +379,11 @@ private fun Big(label: String, value: String) {
 private fun WeekCard(tick: Int) {
     @Suppress("UNUSED_EXPRESSION") tick
     val study = AppState.study
-    val today = StudyStore.dayStart(System.currentTimeMillis())
+    val today = StudyStore.dayStart(nowMillis())
     val days = (6 downTo 0).map { today - it * 86_400_000L }
     val mins = days.map { study.dayTotals(it).first }
     val qs = days.map { study.dayTotals(it).second }
     val maxM = (mins.maxOrNull() ?: 0).coerceAtLeast(30)
-    val dayFmt = SimpleDateFormat("EEE", com.xaser.note.appLocale())
     Card {
         Row {
             Text(L("Son 7 gün", "Last 7 days"), fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))
@@ -411,7 +397,7 @@ private fun WeekCard(tick: Int) {
                     Box(Modifier.width(26.dp).height((110f * mins[i] / maxM).coerceAtLeast(3f).dp)
                         .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                         .background(if (i == 6) Accent else Color(0xFFFFCC80)))
-                    Text(dayFmt.format(Date(d)), fontSize = 12.sp, color = if (i == 6) AccentDark else TextSecondary)
+                    Text(Fmt.date(d, "EEE"), fontSize = 12.sp, color = if (i == 6) AccentDark else TextSecondary)
                 }
             }
         }
@@ -456,19 +442,19 @@ private fun NetChartCard() {
                 drawPath(path, Accent, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
                 nets.forEachIndexed { i, v -> drawCircle(Color.White, 6.dp.toPx(), Offset(px(i), py(v))); drawCircle(AccentDark, 4.dp.toPx(), Offset(px(i), py(v))) }
             }
-            Text("%.0f".format(maxY), fontSize = 11.sp, color = TextSecondary, modifier = Modifier.align(Alignment.TopStart))
+            Text(Fmt.dec(maxY, 0), fontSize = 11.sp, color = TextSecondary, modifier = Modifier.align(Alignment.TopStart))
             Text("0", fontSize = 11.sp, color = TextSecondary, modifier = Modifier.align(Alignment.BottomStart))
         }
         if (nets.isNotEmpty()) {
             val first = nets.first(); val last = nets.last()
             val diff = last - first
             Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                Text(L("Son: ", "Last: ") + "%.2f".format(last), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text(L("En iyi: ", "Best: ") + "%.2f".format(nets.max()), color = TextSecondary, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                if (nets.size > 1) Text((if (diff >= 0) "▲ " else "▼ ") + "%.2f".format(kotlin.math.abs(diff)),
+                Text(L("Son: ", "Last: ") + Fmt.dec(last, 2), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(L("En iyi: ", "Best: ") + Fmt.dec(nets.max(), 2), color = TextSecondary, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                if (nets.size > 1) Text((if (diff >= 0) "▲ " else "▼ ") + Fmt.dec(kotlin.math.abs(diff), 2),
                     color = if (diff >= 0) Color(0xFF2E7D32) else Color(0xFFD32F2F), fontWeight = FontWeight.SemiBold)
             }
-            Text(pts.takeLast(4).reversed().joinToString("\n") { (title, s) -> "• ${s.name.ifBlank { title }} — net %.2f".format(s.result().net) },
+            Text(pts.takeLast(4).reversed().joinToString("\n") { (title, s) -> "• ${s.name.ifBlank { title }} — net " + Fmt.dec(s.result().net, 2) },
                 color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
         }
     }
@@ -512,4 +498,16 @@ private fun QuestionsDialog(title: String, subject: String, fixedSubject: Boolea
         },
         dismissButton = { TextButton(onDismiss) { Text(L("Atla", "Skip")) } },
     )
+}
+
+/** Sınav günü seçici (ortak material3 takvimi); seçilen gün saat 10:00 olarak döner */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ExamDatePicker(date: Long, onDismiss: () -> Unit, onPick: (Long) -> Unit) {
+    val st = rememberDatePickerState(initialSelectedDateMillis = Dates.toPicker(date))
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton({ st.selectedDateMillis?.let { onPick(Dates.fromPicker(it, 10)) } ?: onDismiss() }) { Text(L("Tamam", "OK"), color = Accent) } },
+        dismissButton = { TextButton(onDismiss) { Text(L("İptal", "Cancel")) } },
+    ) { DatePicker(st) }
 }

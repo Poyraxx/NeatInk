@@ -1,7 +1,6 @@
 package com.xaser.note.ui
 
-import android.graphics.Paint
-import androidx.activity.compose.BackHandler
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,10 +61,10 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -80,13 +79,12 @@ import com.xaser.note.L
 import com.xaser.note.model.ExamStats
 import com.xaser.note.model.MockExam
 import com.xaser.note.model.Yks
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
+import com.xaser.note.Dates
+import com.xaser.note.Fmt
+import com.xaser.note.Prefs
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.pow
 
 private val Good = Color(0xFF43A047)
 private val Bad = Color(0xFFE53935)
@@ -98,10 +96,10 @@ private val SubjectColors = listOf(
     Color(0xFFE53935), Color(0xFF00ACC1), Color(0xFF6D4C41), Color(0xFFFDD835),
 )
 
-private fun n2(d: Double) = if (abs(d - Math.rint(d)) < 0.001) Math.rint(d).toLong().toString() else "%.2f".format(Locale.forLanguageTag("tr"), d)
+private fun n2(d: Double) = Fmt.net(d, tr = true)
 private fun signed(d: Double) = (if (d >= 0) "▲ " else "▼ ") + n2(abs(d))
-private fun shortDate(t: Long) = SimpleDateFormat("dd.MM", Locale.getDefault()).format(Date(t))
-private fun longDate(t: Long) = SimpleDateFormat("d MMM yyyy", Locale.forLanguageTag(if (com.xaser.note.Lang.isEnglish) "en" else "tr")).format(Date(t))
+private fun shortDate(t: Long) = Fmt.date(t, "dd.MM")
+private fun longDate(t: Long) = Fmt.date(t, "d MMM yyyy")
 
 /**
  * Deneme takibi: deneme sonuçlarını (doğru / yanlış / boş) gir, eski denemelerle karşılaştır,
@@ -109,11 +107,10 @@ private fun longDate(t: Long) = SimpleDateFormat("d MMM yyyy", Locale.forLanguag
  */
 @Composable
 fun ExamLogScreen(onBack: () -> Unit) {
-    val ctx = LocalContext.current
     BackHandler { onBack() }
     val store = AppState.examLog
-    val prefs = remember { ctx.getSharedPreferences("yks", 0) }
-    var kind by remember { mutableStateOf(prefs.getString("log_kind", "TYT") ?: "TYT") }
+    val prefs = remember { Prefs("yks") }
+    var kind by remember { mutableStateOf(prefs.getString("log_kind", "TYT")) }
     var version by remember { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf<MockExam?>(null) }
     var deleting by remember { mutableStateOf<MockExam?>(null) }
@@ -145,7 +142,7 @@ fun ExamLogScreen(onBack: () -> Unit) {
             MockExam.KINDS.forEach { k ->
                 val n = store.ofKind(k).size
                 Chip(MockExam.kindLabel(k) + if (n > 0) " ($n)" else "", kind == k) {
-                    kind = k; subject = null; selectedId = null; prefs.edit().putString("log_kind", k).apply()
+                    kind = k; subject = null; selectedId = null; prefs.putString("log_kind", k)
                 }
             }
         }
@@ -188,7 +185,7 @@ fun ExamLogScreen(onBack: () -> Unit) {
     editing?.let { e ->
         ExamEditDialog(e, isNew = store.exams.none { it.id == e.id }, onDismiss = { editing = null }) { saved ->
             store.put(saved); editing = null; selectedId = saved.id
-            if (saved.kind != kind) { kind = saved.kind; prefs.edit().putString("log_kind", kind).apply() }
+            if (saved.kind != kind) { kind = saved.kind; prefs.putString("log_kind", kind) }
             version++
         }
     }
@@ -306,34 +303,38 @@ private fun LineChart(values: List<Double>, labels: List<String>, avg: Double, m
     val tick = niceStep((top0 - bottom0) / 4)
     val top = ceil(top0 / tick) * tick
     val bottom = kotlin.math.floor(bottom0 / tick) * tick
-    val label = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 30f; this.color = android.graphics.Color.GRAY } }
-    val valuePaint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 30f; isFakeBoldText = true; textAlign = Paint.Align.CENTER } }
+    val tm = rememberTextMeasurer()
+    val labelStyle = TextStyle(fontSize = 12.sp, color = Color.Gray)
     Canvas(
         Modifier.fillMaxWidth().height(230.dp).pointerInput(values.size) {
             detectTapGestures { o ->
                 if (values.isEmpty()) return@detectTapGestures
                 val left = 66.dp.toPx(); val right = size.width - 30.dp.toPx()
-                val i =if (values.size == 1) 0 else ((o.x - left) / (right - left) * (values.size - 1)).let { Math.round(it) }.coerceIn(0, values.size - 1)
+                val i =if (values.size == 1) 0 else ((o.x - left) / (right - left) * (values.size - 1)).let { kotlin.math.round(it).toInt() }.coerceIn(0, values.size - 1)
                 onPick(i)
             }
         },
     ) {
         // Izgara çizgileri eksenden (gridL) başlar, noktalar biraz içeriden (left..right)
         // Yazı boyutu ekran yoğunluğuna göre: her tablette aynı görünsün
-        label.textSize = 12.sp.toPx(); valuePaint.textSize = 13.sp.toPx()
+        val labelPx = 12.sp.toPx()
+        /** Metni taban çizgisi [y]'de çiz; center=true ise [x] ortası */
+        fun text(s: String, x: Float, y: Float, style: TextStyle, center: Boolean) {
+            val r = tm.measure(s, style)
+            drawText(r, topLeft = Offset(if (center) x - r.size.width / 2f else x, y - r.firstBaseline))
+        }
         val gridL = 44.dp.toPx(); val gridR = size.width - 8.dp.toPx()
         val left = 66.dp.toPx(); val right = size.width - 30.dp.toPx()
         val topY = 22.dp.toPx(); val botY = size.height - 26.dp.toPx()
         fun px(i: Int) = if (values.size == 1) (left + right) / 2 else left + (right - left) * i / (values.size - 1)
         fun py(v: Double) = (botY - (v - bottom) / (top - bottom) * (botY - topY)).toFloat()
-        val nc = drawContext.canvas.nativeCanvas
         // Izgara
-        val steps = Math.round((top - bottom) / tick).toInt()
+        val steps = kotlin.math.round((top - bottom) / tick).toInt()
         for (k in 0..steps) {
             val v = bottom + tick * k
             val y = py(v)
             drawLine(Track, Offset(gridL, y), Offset(gridR, y), 1.dp.toPx())
-            nc.drawText(n2(v), 4.dp.toPx(), y + label.textSize / 3f, label)
+            text(n2(v), 4.dp.toPx(), y + labelPx / 3f, labelStyle, false)
         }
         // Ortalama
         drawLine(Color(0xFF9E9E9E), Offset(gridL, py(avg)), Offset(gridR, py(avg)), 1.5.dp.toPx(),
@@ -356,13 +357,10 @@ private fun LineChart(values: List<Double>, labels: List<String>, avg: Double, m
             drawCircle(Color.White, r + 2.dp.toPx(), Offset(px(i), py(v)))
             drawCircle(c, r, Offset(px(i), py(v)))
             if (i == selected || values.size <= 8) {
-                valuePaint.color = c.toArgb()
-                nc.drawText(n2(v), px(i), py(v) - 10.dp.toPx(), valuePaint)
+                text(n2(v), px(i), py(v) - 10.dp.toPx(), TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = c), true)
             }
             if (i % every == 0 || i == values.size - 1) {
-                label.textAlign = Paint.Align.CENTER
-                nc.drawText(labels[i], px(i), size.height - 4.dp.toPx(), label)
-                label.textAlign = Paint.Align.LEFT
+                text(labels[i], px(i), size.height - 4.dp.toPx(), labelStyle, true)
             }
         }
     }
@@ -370,7 +368,7 @@ private fun LineChart(values: List<Double>, labels: List<String>, avg: Double, m
 
 private fun niceStep(raw: Double): Double {
     if (raw <= 0) return 1.0
-    val mag = Math.pow(10.0, kotlin.math.floor(kotlin.math.log10(raw)))
+    val mag = 10.0.pow(kotlin.math.floor(kotlin.math.log10(raw)))
     val n = raw / mag
     val m = when { n <= 1 -> 1.0; n <= 2 -> 2.0; n <= 2.5 && mag >= 10 -> 2.5; n <= 5 -> 5.0; else -> 10.0 }
     return (m * mag).coerceAtLeast(1.0)
@@ -458,7 +456,7 @@ private fun ExamDetailCard(s: ExamStats, e: MockExam, onEdit: (MockExam) -> Unit
                 if (vs != null) Text(L("Ortalamaya göre ", "Vs average ") + signed(vs), color = if (vs >= 0) Good else Bad,
                     fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
                 val acc = if (e.totalCorrect + e.totalWrong == 0) null else e.totalCorrect * 100.0 / (e.totalCorrect + e.totalWrong)
-                if (acc != null) Text(L("İsabet %", "Accuracy ") + "%.0f".format(acc) + L("", "%"), fontSize = 13.sp, color = TextSecondary)
+                if (acc != null) Text(L("İsabet %", "Accuracy ") + Fmt.dec(acc, 0) + L("", "%"), fontSize = 13.sp, color = TextSecondary)
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -635,19 +633,13 @@ private fun ExamEditDialog(initial: MockExam, isNew: Boolean, onDismiss: () -> U
 
     if (pickDate) {
         // DatePicker UTC gece yarısı verir; yerel saatte aynı günün öğlesine çevir
-        val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
-        val local = Calendar.getInstance().apply { timeInMillis = time }
-        utc.clear(); utc.set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
-        val st = rememberDatePickerState(initialSelectedDateMillis = utc.timeInMillis)
+        val st = rememberDatePickerState(initialSelectedDateMillis = Dates.toPicker(time))
         DatePickerDialog(
             onDismissRequest = { pickDate = false },
             confirmButton = {
                 TextButton({
                     st.selectedDateMillis?.let { ms ->
-                        val u = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = ms }
-                        time = Calendar.getInstance().apply {
-                            clear(); set(u.get(Calendar.YEAR), u.get(Calendar.MONTH), u.get(Calendar.DAY_OF_MONTH), 12, 0)
-                        }.timeInMillis
+                        time = Dates.fromPicker(ms, 12)
                     }
                     pickDate = false
                 }) { Text(L("Tamam", "OK"), color = Accent) }
