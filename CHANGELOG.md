@@ -2,6 +2,14 @@
 
 All notable changes to NeatInk are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Better support for non-Xiaomi pens, following Android's stylus guidelines: Samsung S Pen, Lenovo, USI and Wacom side buttons, Android 14 stylus button keys, and eraser ends (with an eraser cursor while hovering).
+
+### Fixed
+- Palm rejection: a stroke whose touch Android cancels as a palm (Android 13+) is now undone instead of kept, and a pen touch takes over from a stroke a finger or palm started.
+
 ## [1.6.0] — 2026-12-04
 
 ### Added

@@ -538,6 +538,11 @@ class InkView(
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val stylus = isStylus(e, idx)
+                // Parmakla (ya da avuçla) başlamış bir çizgi varken kalem gelirse: o çizgiyi at, kalem öncelikli
+                if (stylus && drawingPointer != -1) {
+                    val di = e.findPointerIndex(drawingPointer)
+                    if (di < 0 || !isStylus(e, di)) { cancelInput(); drawingPointer = -1 }
+                }
                 if (drawingPointer == -1 && (stylus || (fingerDraws && e.pointerCount == 1))) {
                     if (stylus) {
                         // Kalem gelince parmak hareketini iptal et (avuç içi reddi)
@@ -596,7 +601,11 @@ class InkView(
                 }
             }
             MotionEvent.ACTION_POINTER_UP -> {
-                if (e.getPointerId(idx) == drawingPointer) { endInput(); drawingPointer = -1 }
+                if (e.getPointerId(idx) == drawingPointer) {
+                    // Android 13+: avuç içi algılanınca sistem bu parmağı FLAG_CANCELED ile kaldırır → çizgiyi geri al
+                    if (palmCanceled(e)) cancelInput() else endInput()
+                    drawingPointer = -1
+                }
                 else if (fingerPanning) {
                     scaleDetector.onTouchEvent(e)
                     // odak noktası değişir, sıçramayı önle
@@ -633,6 +642,11 @@ class InkView(
         if (fingerPanning && e.actionMasked != MotionEvent.ACTION_MOVE) scaleDetector.onTouchEvent(e)
         return true
     }
+
+    /** Android geliştirici rehberi: ACTION_POINTER_UP + FLAG_CANCELED = istenmeyen dokunma (avuç içi) */
+    private fun palmCanceled(e: MotionEvent) =
+        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            (e.flags and MotionEvent.FLAG_CANCELED) == MotionEvent.FLAG_CANCELED
 
     private fun stylusButtons(e: MotionEvent) =
         e.buttonState and (MotionEvent.BUTTON_STYLUS_PRIMARY or MotionEvent.BUTTON_STYLUS_SECONDARY or
@@ -776,7 +790,9 @@ class InkView(
 
     override fun onHoverEvent(e: MotionEvent): Boolean {
         trackButtons(e)
-        val showEraser = tool == Tool.ERASER || stylusButtons(e) != 0 || keyHeld
+        // Wacom / USI / Surface tarzı kalemlerin silgi ucu TOOL_TYPE_ERASER olarak gelir
+        val showEraser = tool == Tool.ERASER || stylusButtons(e) != 0 || keyHeld ||
+            e.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER
         if (showEraser && e.actionMasked != MotionEvent.ACTION_HOVER_EXIT) { eraserX = e.x; eraserY = e.y; invalidate(); return super.onHoverEvent(e) }
         if (tool == Tool.ERASER && e.actionMasked != MotionEvent.ACTION_HOVER_EXIT) { eraserX = e.x; eraserY = e.y } else eraserX = -1f
         invalidate()

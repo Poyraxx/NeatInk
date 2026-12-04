@@ -84,6 +84,15 @@ adb shell pm grant com.xaser.note android.permission.WRITE_SECURE_SETTINGS
 
 Without it, taps still work, but long-presses open Xiaomi's Quick Note.
 
+### Other pens (Samsung S Pen, Lenovo, Huawei, USI, Wacom)
+Pen input follows Android's stylus guidelines, so any active pen works:
+- **Side buttons**: buttons reported as stylus buttons in touch events (Samsung S Pen, Lenovo Precision Pen, USI and Wacom pens) erase while held. Tap once for the next pen, or double-tap to toggle the eraser.
+- **Button keys**: pens that send their buttons as keys (Android 14 `STYLUS_BUTTON_PRIMARY / SECONDARY / TERTIARY / TAIL`, or Bluetooth pens whose device name contains "pen" / "stylus") work like the Xiaomi buttons above.
+- **Eraser end**: flip a pen with an eraser end (Wacom, USI, Surface-style) to erase; the eraser cursor shows while hovering.
+- **Palm rejection**: touches that Android cancels as a palm (Android 13+) are undone instead of left on the page, and a pen touch always takes over from a stroke a finger or palm started.
+
+Air actions (Samsung's remote S Pen gestures) and Huawei's double-tap need the makers' own SDKs and are not supported; Huawei pens still draw and erase normally.
+
 ### Other
 - Text notes with bullet and to-do lists, folders, pinning, search.
 - **English / Turkish** interface (Settings ⚙ on the home screen).
