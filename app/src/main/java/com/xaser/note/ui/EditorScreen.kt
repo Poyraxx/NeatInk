@@ -396,8 +396,78 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
     // ================= Arayüz =================
     Column(Modifier.fillMaxSize().background(Color.White)) {
         // ---- Üst araç çubuğu ----
+        // Geniş ekranda araçlar tek satırda; dar ekranda (7-8" tablet, telefon, bölünmüş ekran)
+        // hepsi görünsün diye ikinci satıra iner.
+        val toolRow: @Composable () -> Unit = {
+            @Suppress("UNUSED_EXPRESSION") ui
+            PenType.entries.forEach { t ->
+                val sel = view.tool == Tool.PEN && view.penType == t && !view.penKeyErasing
+                Box(Modifier.size(40.dp, 56.dp).clip(RoundedCornerShape(8.dp)).clickable {
+                    if (sel) penPopup = true else { view.tool = Tool.PEN; view.penType = t; ui++ }
+                }, contentAlignment = Alignment.BottomCenter) {
+                    PenIcon(t, Color(view.penColors[t]!!), sel, 44.dp)
+                    if (sel) PenSettingsPopup(penPopup, view, t, { penPopup = false; savePrefs() }) { ui++ }
+                }
+            }
+            Box(Modifier.size(40.dp, 56.dp).clip(RoundedCornerShape(8.dp)).clickable {
+                if (view.tool == Tool.ERASER) eraserPopup = true else { view.tool = Tool.ERASER; ui++ }
+            }, contentAlignment = Alignment.BottomCenter) {
+                EraserIcon(view.tool == Tool.ERASER || view.penKeyErasing, 44.dp)
+                EraserPopup(eraserPopup, view, { eraserPopup = false; savePrefs() }) { ui++ }
+            }
+            Spacer(Modifier.width(8.dp))
+            ToolButton(Icons.Outlined.HighlightAlt, L("Kement", "Lasso"), view.tool == Tool.LASSO) { view.tool = Tool.LASSO; ui++ }
+            // Otomatik düzeltme: açık/kapalı anahtar. Açıkken yazdığın kelime ve rakamlar kendiliğinden düzeltilir.
+            // Basılı tut: düzeltilen yazının yazı tipini seç
+            Box {
+                ToolButton(Icons.Outlined.AutoFixHigh, L("Otomatik düzelt", "Auto-fix"), view.autoBeautify,
+                    onLongClick = { fontPopup = true }) {
+                    view.autoBeautify = !view.autoBeautify
+                    if (view.autoBeautify) {
+                        toast(L("Otomatik düzeltme AÇIK (", "Auto-fix ON (") + NoteFonts.byId(fixFont).name + L(") — yazı tipi için basılı tut", ") — long-press for fonts"))
+                        recognizer.ensureModel { ok -> if (!ok) toast(recognizer.lastError ?: L("Model indirilemedi", "Model could not be downloaded")) else recognizer.warmUp() }
+                    } else toast(L("Otomatik düzeltme kapalı", "Auto-fix off"))
+                    savePrefs(); ui++
+                }
+                DropdownMenu(fontPopup, { fontPopup = false }) {
+                    FontPickerList(fixFont, L("Düzeltme yazı tipi", "Fix font")) { id ->
+                        fixFont = id; prefs.edit().putString("fixFont", id).apply()
+                        fontPopup = false
+                        toast(L("Düzeltme yazı tipi: ", "Fix font: ") + NoteFonts.byId(id).name)
+                    }
+                }
+            }
+            ToolButton(Icons.Outlined.Category, L("Şekil", "Shape"), view.tool == Tool.SHAPE) { view.tool = Tool.SHAPE; ui++ }
+            ToolButton(Icons.Outlined.TextFields, L("Metin", "Text"), view.tool == Tool.TEXT) { view.tool = Tool.TEXT; ui++ }
+            ToolButton(Icons.Outlined.Crop, L("Soruyu kes", "Cut question"), view.tool == Tool.CROP) { view.tool = Tool.CROP; ui++ }
+            ToolButton(Icons.Outlined.Image, L("Resim", "Image"), false) {
+                pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
+            Spacer(Modifier.width(6.dp))
+            // Çözümleri gizle → temiz sayfada tekrar çöz
+            ToolButton(if (view.hideInk) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                L("Çözümleri gizle", "Hide solutions"), view.hideInk) {
+                if (!view.hideInk) {
+                    view.startRetry()
+                    toast(L("Çözümler gizlendi — temiz sayfada tekrar çöz", "Solutions hidden — solve again on a clean page"))
+                } else if (view.hasRetryInk()) retryEndDialog = true
+                else view.endRetry(keep = true)
+                ui++
+            }
+            // Deneme modu: süre + optik + net
+            ToolButton(Icons.Outlined.Timer, L("Deneme modu", "Exam mode"), examOpen) { examOpen = !examOpen }
+            if (!InkClipboard.isEmpty) ToolButton(Icons.Outlined.ContentPaste, L("Yapıştır", "Paste"), false) {
+                view.paste { src ->
+                    val name = store.newImageName(); src.copyTo(store.imageFile(meta.id, name), true); name
+                }
+                ui++
+            }
+        }
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().statusBarsPadding()) {
+        val compact = maxWidth < 880.dp
+        Column {
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding().height(64.dp).padding(horizontal = 6.dp),
+            Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, L("Geri", "Back")) }
@@ -405,74 +475,10 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
             IconButton(onClick = { view.redo() }, enabled = canRedo) { Icon(Icons.AutoMirrored.Outlined.Redo, L("Yinele", "Redo")) }
 
             // Araçlar (ortada)
-            Row(
+            if (!compact) Row(
                 Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom,
-            ) {
-                @Suppress("UNUSED_EXPRESSION") ui
-                PenType.entries.forEach { t ->
-                    val sel = view.tool == Tool.PEN && view.penType == t && !view.penKeyErasing
-                    Box(Modifier.size(40.dp, 56.dp).clip(RoundedCornerShape(8.dp)).clickable {
-                        if (sel) penPopup = true else { view.tool = Tool.PEN; view.penType = t; ui++ }
-                    }, contentAlignment = Alignment.BottomCenter) {
-                        PenIcon(t, Color(view.penColors[t]!!), sel, 44.dp)
-                        if (sel) PenSettingsPopup(penPopup, view, t, { penPopup = false; savePrefs() }) { ui++ }
-                    }
-                }
-                Box(Modifier.size(40.dp, 56.dp).clip(RoundedCornerShape(8.dp)).clickable {
-                    if (view.tool == Tool.ERASER) eraserPopup = true else { view.tool = Tool.ERASER; ui++ }
-                }, contentAlignment = Alignment.BottomCenter) {
-                    EraserIcon(view.tool == Tool.ERASER || view.penKeyErasing, 44.dp)
-                    EraserPopup(eraserPopup, view, { eraserPopup = false; savePrefs() }) { ui++ }
-                }
-                Spacer(Modifier.width(8.dp))
-                ToolButton(Icons.Outlined.HighlightAlt, L("Kement", "Lasso"), view.tool == Tool.LASSO) { view.tool = Tool.LASSO; ui++ }
-                // Otomatik düzeltme: açık/kapalı anahtar. Açıkken yazdığın kelime ve rakamlar kendiliğinden düzeltilir.
-                // Basılı tut: düzeltilen yazının yazı tipini seç
-                Box {
-                    ToolButton(Icons.Outlined.AutoFixHigh, L("Otomatik düzelt", "Auto-fix"), view.autoBeautify,
-                        onLongClick = { fontPopup = true }) {
-                        view.autoBeautify = !view.autoBeautify
-                        if (view.autoBeautify) {
-                            toast(L("Otomatik düzeltme AÇIK (", "Auto-fix ON (") + NoteFonts.byId(fixFont).name + L(") — yazı tipi için basılı tut", ") — long-press for fonts"))
-                            recognizer.ensureModel { ok -> if (!ok) toast(recognizer.lastError ?: L("Model indirilemedi", "Model could not be downloaded")) else recognizer.warmUp() }
-                        } else toast(L("Otomatik düzeltme kapalı", "Auto-fix off"))
-                        savePrefs(); ui++
-                    }
-                    DropdownMenu(fontPopup, { fontPopup = false }) {
-                        FontPickerList(fixFont, L("Düzeltme yazı tipi", "Fix font")) { id ->
-                            fixFont = id; prefs.edit().putString("fixFont", id).apply()
-                            fontPopup = false
-                            toast(L("Düzeltme yazı tipi: ", "Fix font: ") + NoteFonts.byId(id).name)
-                        }
-                    }
-                }
-                ToolButton(Icons.Outlined.Category, L("Şekil", "Shape"), view.tool == Tool.SHAPE) { view.tool = Tool.SHAPE; ui++ }
-                ToolButton(Icons.Outlined.TextFields, L("Metin", "Text"), view.tool == Tool.TEXT) { view.tool = Tool.TEXT; ui++ }
-                ToolButton(Icons.Outlined.Crop, L("Soruyu kes", "Cut question"), view.tool == Tool.CROP) { view.tool = Tool.CROP; ui++ }
-                ToolButton(Icons.Outlined.Image, L("Resim", "Image"), false) {
-                    pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }
-                Spacer(Modifier.width(6.dp))
-                // Çözümleri gizle → temiz sayfada tekrar çöz
-                ToolButton(if (view.hideInk) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                    L("Çözümleri gizle", "Hide solutions"), view.hideInk) {
-                    if (!view.hideInk) {
-                        view.startRetry()
-                        toast(L("Çözümler gizlendi — temiz sayfada tekrar çöz", "Solutions hidden — solve again on a clean page"))
-                    } else if (view.hasRetryInk()) retryEndDialog = true
-                    else view.endRetry(keep = true)
-                    ui++
-                }
-                // Deneme modu: süre + optik + net
-                ToolButton(Icons.Outlined.Timer, L("Deneme modu", "Exam mode"), examOpen) { examOpen = !examOpen }
-                if (!InkClipboard.isEmpty) ToolButton(Icons.Outlined.ContentPaste, L("Yapıştır", "Paste"), false) {
-                    view.paste { src ->
-                        val name = store.newImageName(); src.copyTo(store.imageFile(meta.id, name), true); name
-                    }
-                    ui++
-                }
-            }
+            ) { toolRow() } else Spacer(Modifier.weight(1f))
 
             ToolButton(Icons.Outlined.PanTool, L("Parmakla çiz", "Draw with finger"), view.fingerDraws) {
                 view.fingerDraws = !view.fingerDraws
@@ -492,6 +498,12 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
                     onTemplateDefault = { prefs.edit().putString("tpl", it.name).apply() },
                 )
             }
+        }
+        if (compact) Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp).padding(bottom = 4.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) { toolRow() }
+        }
         }
         HorizontalDivider(color = Color(0xFFEEEEEE))
 

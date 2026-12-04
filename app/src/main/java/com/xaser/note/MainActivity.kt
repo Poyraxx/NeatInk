@@ -9,7 +9,19 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -42,7 +54,18 @@ class MainActivity : ComponentActivity() {
         // Önceki oturumdan açık kalmış olabilir
         com.xaser.note.ink.XiaomiPenKeys.disable(this)
         handleIntent(intent)
-        setContent { NoteTheme { App(incomingPdf) { incomingPdf = null } } }
+        setContent {
+            NoteTheme {
+                // Alt/yan sistem çubukları (3 tuşlu gezinme, tablet görev çubuğu) ve kamera
+                // çentiği hiçbir cihazda içeriğin üstüne binmesin. Üst boşluğu ekranlar kendisi bırakır.
+                Box(
+                    Modifier.fillMaxSize().background(com.xaser.note.ui.Bg).windowInsetsPadding(
+                        WindowInsets.systemBars.union(WindowInsets.displayCutout)
+                            .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                    )
+                ) { App(incomingPdf) { incomingPdf = null } }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -80,7 +103,10 @@ private fun App(incomingPdf: Uri?, consumeIncoming: () -> Unit) {
     LaunchedEffect(Unit) { UpdateChecker.checkOnce(context) }
     // Dil değişince tüm ekran yeniden çizilsin
     @Suppress("UNUSED_EXPRESSION") Lang.current
-    var open by remember { mutableStateOf<NoteMeta?>(null) }
+    // Açık not, etkinlik yeniden oluşturulsa da (çoklu pencere, sistem kapatıp açması) kaybolmasın
+    var openId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var open by remember { mutableStateOf(openId?.let { store.get(it) }) }
+    androidx.compose.runtime.SideEffect { openId = open?.id }
     var version by remember { mutableIntStateOf(0) }
     var pendingFolder by remember { mutableStateOf("") }
     var mistakesOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }

@@ -192,7 +192,7 @@ class InkView(
         pathEffect = DashPathEffect(floatArrayOf(14f, 8f), 0f)
     }
     private val cropShade = Paint().apply { color = 0x33000000 }
-    private val loadingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFBBBBBB.toInt(); textSize = 28f; textAlign = Paint.Align.CENTER }
+    private val loadingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFBBBBBB.toInt(); textSize = 14f * resources.displayMetrics.scaledDensity; textAlign = Paint.Align.CENTER }
 
     init {
         isFocusable = true

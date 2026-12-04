@@ -2,6 +2,15 @@
 
 All notable changes to NeatInk are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.5.1] — 2026-12-04
+
+### Fixed
+- Rotating the tablet or resizing the window (split screen, freeform) no longer closes the open note.
+- Home screen shortcut chips wrap to a new line on narrow screens instead of being cut off.
+- The editor toolbar splits into two rows on narrow tablets (under 880dp) so no tool is hidden.
+- Chart labels and the page loading text follow the system font size.
+- Content no longer slides under the navigation bar, taskbar or camera cutout on any device.
+
 ## [1.5.0] — 2026-12-04
 
 ### Added

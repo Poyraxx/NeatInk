@@ -164,9 +164,12 @@ fun HomeScreen(
                 if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, L("Temizle", "Clear"), tint = TextSecondary) }
             }
             // Klasörler
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+            // Dar ekranlarda (7-8" tablet, telefon) kısayollar ekrandan taşmasın: sığmayan alt satıra geçer
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 // Çalışma: geri sayım + pomodoro + istatistik
                 Row(

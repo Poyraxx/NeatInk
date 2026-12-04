@@ -319,6 +319,8 @@ private fun LineChart(values: List<Double>, labels: List<String>, avg: Double, m
         },
     ) {
         // Izgara çizgileri eksenden (gridL) başlar, noktalar biraz içeriden (left..right)
+        // Yazı boyutu ekran yoğunluğuna göre: her tablette aynı görünsün
+        label.textSize = 12.sp.toPx(); valuePaint.textSize = 13.sp.toPx()
         val gridL = 44.dp.toPx(); val gridR = size.width - 8.dp.toPx()
         val left = 66.dp.toPx(); val right = size.width - 30.dp.toPx()
         val topY = 22.dp.toPx(); val botY = size.height - 26.dp.toPx()
@@ -331,7 +333,7 @@ private fun LineChart(values: List<Double>, labels: List<String>, avg: Double, m
             val v = bottom + tick * k
             val y = py(v)
             drawLine(Track, Offset(gridL, y), Offset(gridR, y), 1.dp.toPx())
-            nc.drawText(n2(v), 4.dp.toPx(), y + 10f, label)
+            nc.drawText(n2(v), 4.dp.toPx(), y + label.textSize / 3f, label)
         }
         // Ortalama
         drawLine(Color(0xFF9E9E9E), Offset(gridL, py(avg)), Offset(gridR, py(avg)), 1.5.dp.toPx(),
