@@ -2,7 +2,7 @@ name: iOS
 
 on:
   push:
-    branches: [main, ios-port]
+    branches: [main]
   # Sürüm yayınlanınca imzasız .ipa da APK'nın yanına eklenir
   release:
     types: [published]
