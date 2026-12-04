@@ -16,3 +16,7 @@ downloads/
 output/
 logs/
 .codex-attachments/
+
+# XcodeGen çıktısı (CI üretir)
+iosApp/NeatInk.xcodeproj/
+iosApp/NeatInk/Info.plist

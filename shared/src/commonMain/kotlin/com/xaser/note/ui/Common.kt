@@ -45,6 +45,8 @@ object Host {
     /** Yeni sürüm varsa ayarlarda ve ana ekranda bant gösterilir (yalnızca Android doldurur) */
     var update by androidx.compose.runtime.mutableStateOf<Update?>(null)
     var onDismissUpdate: () -> Unit = { update = null }
+    /** Ayarlar penceresini dışarıdan aç (iOS ekran görüntüsü testi) */
+    var openSettings by androidx.compose.runtime.mutableStateOf(false)
 }
 
 val Accent = Color(0xFFFF9800)

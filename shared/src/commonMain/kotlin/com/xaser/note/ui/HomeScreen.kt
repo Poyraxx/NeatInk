@@ -253,6 +253,7 @@ fun HomeScreen(
         }
     }
 
+    if (Host.openSettings) { Host.openSettings = false; settingsDialog = true }
     if (settingsDialog) SettingsDialog(onDismiss = { settingsDialog = false })
     if (newFolderDialog) {
         NameDialog(L("Yeni klasör", "New folder"), "", { newFolderDialog = false }) { name ->
