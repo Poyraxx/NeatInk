@@ -3,14 +3,17 @@ name: iOS
 on:
   push:
     branches: [main, ios-port]
+  # Sürüm yayınlanınca imzasız .ipa da APK'nın yanına eklenir
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 defaults:
   run:
-    shell: bash   # -eo pipefail: xcodebuild hatas� "| tail" ile gizlenmesin
+    shell: bash   # -eo pipefail: xcodebuild hatası "| tail" ile gizlenmesin
 
 jobs:
   build:
@@ -77,3 +80,12 @@ jobs:
         with:
           name: NeatInk-ipa
           path: NeatInk-unsigned.ipa
+
+      - name: Attach .ipa to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cp NeatInk-unsigned.ipa "NeatInk-${TAG#v}-iPad-unsigned.ipa"
+          gh release upload "$TAG" "NeatInk-${TAG#v}-iPad-unsigned.ipa" --clobber
