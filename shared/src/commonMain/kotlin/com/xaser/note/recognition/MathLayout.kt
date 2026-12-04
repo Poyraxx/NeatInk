@@ -71,7 +71,7 @@ object MathLayout {
     fun angle(s: Stroke): Float {
         val p = s.points; val n = p.size
         if (n < 6) return 0f
-        val a = abs(Math.toDegrees(atan2((p[n - 2] - p[1]).toDouble(), (p[n - 3] - p[0]).toDouble())).toFloat())
+        val a = abs((atan2((p[n - 2] - p[1]).toDouble(), (p[n - 3] - p[0]).toDouble()) * 180.0 / kotlin.math.PI).toFloat())
         return if (a > 90f) 180f - a else a
     }
 

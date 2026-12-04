@@ -1,5 +1,9 @@
 package com.xaser.note.ui
 
+import com.xaser.note.data.jfile
+import com.xaser.note.data.saveBitmap
+import com.xaser.note.data.saveThumb
+import com.xaser.note.data.add
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,14 +63,13 @@ import com.xaser.note.L
 import com.xaser.note.ink.InkView
 import com.xaser.note.model.NoteMeta
 import kotlinx.coroutines.delay
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.File
-import java.util.UUID
+import com.xaser.note.json.JSONArray
+import com.xaser.note.json.JSONObject
+import com.xaser.note.io.File
 
 /** Bir deneme oturumu (nota bağlı, files/notes/<id>/exams.json) */
 class ExamSession(
-    val id: String = UUID.randomUUID().toString(),
+    val id: String = com.xaser.note.newId(),
     var name: String = "",
     var count: Int = 40,
     var firstNo: Int = 1,
@@ -80,7 +83,7 @@ class ExamSession(
     val key: MutableMap<Int, String> = mutableMapOf(),
     /** Soru no → işaretlendiği sayfa */
     val pages: MutableMap<Int, Int> = mutableMapOf(),
-    val created: Long = System.currentTimeMillis(),
+    val created: Long = com.xaser.note.nowMillis(),
     var addedToMistakes: Boolean = false,
 ) {
     val numbers get() = (firstNo until firstNo + count).toList()
@@ -160,7 +163,7 @@ fun ExamPanel(view: InkView, meta: NoteMeta, onClose: () -> Unit, modifier: Modi
     var tab by remember { mutableIntStateOf(0) } // 0 cevaplar, 1 anahtar, 2 sonuç
     var running by remember { mutableStateOf(false) }
     var runStart by remember { mutableLongStateOf(0L) }
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(com.xaser.note.nowMillis()) }
     var sessionMenu by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
     var keyText by remember(current.id) { mutableStateOf(current.numbers.joinToString("") { current.key[it] ?: "-" }.trimEnd('-')) }
@@ -168,9 +171,9 @@ fun ExamPanel(view: InkView, meta: NoteMeta, onClose: () -> Unit, modifier: Modi
 
     fun persist() { ExamSession.save(dir, sessions) }
     fun elapsed() = current.elapsedMs + if (running) now - runStart else 0
-    fun pause() { if (running) { current.elapsedMs += System.currentTimeMillis() - runStart; running = false; persist() } }
+    fun pause() { if (running) { current.elapsedMs += com.xaser.note.nowMillis() - runStart; running = false; persist() } }
 
-    LaunchedEffect(running) { while (running) { now = System.currentTimeMillis(); delay(250) } }
+    LaunchedEffect(running) { while (running) { now = com.xaser.note.nowMillis(); delay(250) } }
     DisposableEffect(Unit) { onDispose { pause(); persist() } }
 
     val letters = "ABCDE".take(current.choices).map { it.toString() }
@@ -215,7 +218,7 @@ fun ExamPanel(view: InkView, meta: NoteMeta, onClose: () -> Unit, modifier: Modi
                 }
             }
             IconButton(onClick = {
-                if (running) pause() else { runStart = System.currentTimeMillis(); now = runStart; running = true }
+                if (running) pause() else { runStart = com.xaser.note.nowMillis(); now = runStart; running = true }
             }) { Icon(if (running) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, null, tint = AccentDark, modifier = Modifier.size(32.dp)) }
             IconButton(onClick = { running = false; current.elapsedMs = 0; persist(); tick++ }) { Icon(Icons.Outlined.RestartAlt, L("Sıfırla", "Reset")) }
         }

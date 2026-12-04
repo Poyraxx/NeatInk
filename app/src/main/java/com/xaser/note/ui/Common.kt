@@ -38,7 +38,7 @@ object AppState {
     val examLog by lazy { com.xaser.note.data.ExamLogStore(store.root) }
 
     fun init(context: Context) {
-        if (!::store.isInitialized) store = NoteStore(context.applicationContext)
+        if (!::store.isInitialized) store = NoteStore(com.xaser.note.filesDir())
         if (!::renderer.isInitialized) renderer = PageRenderer(context.applicationContext)
     }
 }
@@ -71,7 +71,7 @@ val HighlighterPalette = listOf(
 fun formatDate(t: Long): String {
     val now = Calendar.getInstance()
     val c = Calendar.getInstance().apply { timeInMillis = t }
-    val tr = com.xaser.note.Lang.locale
+    val tr = com.xaser.note.appLocale()
     return when {
         now.get(Calendar.YEAR) == c.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == c.get(Calendar.DAY_OF_YEAR) ->
             SimpleDateFormat("HH:mm", tr).format(Date(t))

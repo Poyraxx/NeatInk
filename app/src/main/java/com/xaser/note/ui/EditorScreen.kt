@@ -1,5 +1,9 @@
 package com.xaser.note.ui
 
+import com.xaser.note.data.jfile
+import com.xaser.note.data.saveBitmap
+import com.xaser.note.data.saveThumb
+import com.xaser.note.data.add
 import android.content.Intent
 import com.xaser.note.L
 import android.graphics.BitmapFactory
@@ -176,13 +180,13 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
     var saveJob by remember { mutableStateOf<Job?>(null) }
 
     val pdfCache = remember {
-        if (meta.type == NoteType.PDF && store.pdfFile(meta.id).exists()) PdfPageCache(store.pdfFile(meta.id)) { ui++ } else null
+        if (meta.type == NoteType.PDF && store.pdfFile(meta.id).exists()) PdfPageCache(store.pdfFile(meta.id).jfile) { ui++ } else null
     }
 
     fun toast(s: String) = Toast.makeText(context, s, Toast.LENGTH_SHORT).show()
 
     val view = remember {
-        InkView(context, renderer, noteDir, pdfCache).apply {
+        InkView(context, renderer, noteDir.jfile, pdfCache).apply {
             fingerDraws = prefs.getBoolean("finger", false)
             autoBeautify = prefs.getBoolean("auto", false)
             eraserMode = EraserMode.valueOf(prefs.getString("eraser", "STROKE")!!)
@@ -349,7 +353,7 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
                 runCatching {
                     val name = store.newImageName()
                     val f = store.imageFile(meta.id, name)
-                    context.contentResolver.openInputStream(uri)!!.use { input -> f.outputStream().use { input.copyTo(it) } }
+                    context.contentResolver.openInputStream(uri)!!.use { input -> f.jfile.outputStream().use { input.copyTo(it) } }
                     val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeFile(f.absolutePath, o)
                     Triple(name, o.outWidth, o.outHeight)
@@ -377,7 +381,7 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
                     val dir = File(context.cacheDir, "export").apply { mkdirs() }
                     val name = (meta.title.ifBlank { "NeatInk" }).replace(Regex("[\\\\/:*?\"<>|]"), "_") + ".pdf"
                     val out = File(dir, name)
-                    PdfExporter.export(snap, noteDir, pdfCache, renderer, out)
+                    PdfExporter.export(snap, noteDir.jfile, pdfCache, renderer, out)
                     out
                 }.getOrNull()
             }
@@ -458,7 +462,7 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
             ToolButton(Icons.Outlined.Timer, L("Deneme modu", "Exam mode"), examOpen) { examOpen = !examOpen }
             if (!InkClipboard.isEmpty) ToolButton(Icons.Outlined.ContentPaste, L("Yapıştır", "Paste"), false) {
                 view.paste { src ->
-                    val name = store.newImageName(); src.copyTo(store.imageFile(meta.id, name), true); name
+                    val name = store.newImageName(); src.copyTo(store.imageFile(meta.id, name).jfile, true); name
                 }
                 ui++
             }
@@ -586,7 +590,7 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
 
     pendingImage?.let { (name, bw, bh) ->
         ImageInsertDialog(
-            file = store.imageFile(meta.id, name),
+            file = store.imageFile(meta.id, name).jfile,
             prefs = prefs,
             onCancel = { store.imageFile(meta.id, name).delete(); pendingImage = null },
         ) { digitize, withText, withShapes, keepImage ->
@@ -594,7 +598,7 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
             if (!digitize) { view.tool = Tool.LASSO; view.addImage(name, bw, bh); return@ImageInsertDialog }
             busy = L("Resim dijitale çevriliyor…", "Digitizing image…")
             scope.launch {
-                val file = store.imageFile(meta.id, name)
+                val file = store.imageFile(meta.id, name).jfile
                 val result = runCatching {
                     val bmp = withContext(Dispatchers.IO) {
                         // EXIF yönünü uygular (telefon fotoğrafları yan gelmesin)
@@ -659,7 +663,7 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
                         val bmp = view.renderRegion(pi, rect)
                         val name = store.saveBitmap(meta.id, bmp)
                         InkClipboard.clear()
-                        InkClipboard.images = listOf(store.imageFile(meta.id, name) to ImageItem(name, 0f, 0f, rect.width(), rect.height()))
+                        InkClipboard.images = listOf(store.imageFile(meta.id, name).jfile to ImageItem(name, 0f, 0f, rect.width(), rect.height()))
                         crop = null; view.clearCrop(); ui++
                         toast(L("Panoya alındı — istediğin nota gidip Yapıştır'a bas", "Copied — open any note and tap Paste"))
                     }) { Text(L("Panoya kopyala", "Copy to clipboard"), color = Accent) }

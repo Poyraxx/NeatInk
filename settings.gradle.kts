@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "NeatInk"
-include(":app")
+include(":shared", ":app")

@@ -1,15 +1,13 @@
 package com.xaser.note.data
 
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.File
-import java.util.Calendar
-import java.util.UUID
+import com.xaser.note.json.JSONArray
+import com.xaser.note.json.JSONObject
+import com.xaser.note.io.File
 
 /** Bir çalışma kaydı: Pomodoro oturumu ya da elle eklenen soru sayısı */
 class StudyEntry(
-    val id: String = UUID.randomUUID().toString(),
-    val time: Long = System.currentTimeMillis(),
+    val id: String = com.xaser.note.newId(),
+    val time: Long = com.xaser.note.nowMillis(),
     val subject: String,
     val minutes: Int,
     var questions: Int = 0,
@@ -42,7 +40,7 @@ class StudyStore(notesRoot: File) {
         }
     }
 
-    @Synchronized
+    @com.xaser.note.Sync
     fun save() {
         val tmp = File(dir, "study.json.tmp")
         tmp.writeText(JSONArray().apply { entries.forEach { put(it.toJson()) } }.toString())
@@ -62,9 +60,7 @@ class StudyStore(notesRoot: File) {
     }
 
     companion object {
-        fun dayStart(t: Long): Long = Calendar.getInstance().apply {
-            timeInMillis = t; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        fun dayStart(t: Long): Long = com.xaser.note.Dates.dayStart(t)
 
         fun readFile(f: File): List<StudyEntry> = runCatching {
             val a = JSONArray(f.readText()); (0 until a.length()).map { StudyEntry.fromJson(a.getJSONObject(it)) }
@@ -79,7 +75,7 @@ class StudyStore(notesRoot: File) {
     }
 
     /** Ardışık çalışılan gün sayısı (bugün veya dün dahil) */
-    fun streak(now: Long = System.currentTimeMillis()): Int {
+    fun streak(now: Long = com.xaser.note.nowMillis()): Int {
         val days = entries.filter { it.minutes > 0 || it.questions > 0 }.map { dayStart(it.time) }.toHashSet()
         var d = dayStart(now)
         if (d !in days) d -= 86_400_000L

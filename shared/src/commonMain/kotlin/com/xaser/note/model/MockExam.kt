@@ -1,15 +1,14 @@
 package com.xaser.note.model
 
-import org.json.JSONObject
-import java.util.UUID
+import com.xaser.note.json.JSONObject
 
 /**
  * Elle girilen bir deneme sınavı sonucu.
  * kind: "TYT" ya da AYT alanı ("SAY", "EA", "SÖZ"). Her ders için doğru / yanlış tutulur, boş = soru − doğru − yanlış.
  */
 class MockExam(
-    val id: String = UUID.randomUUID().toString(),
-    var time: Long = System.currentTimeMillis(),
+    val id: String = com.xaser.note.newId(),
+    var time: Long = com.xaser.note.nowMillis(),
     var name: String = "",
     var kind: String = "TYT",
     /** ders anahtarı → (doğru, yanlış) */

@@ -1,8 +1,8 @@
 package com.xaser.note.model
 
-import org.json.JSONArray
-import org.json.JSONObject
-import java.util.UUID
+import com.xaser.note.json.JSONArray
+import com.xaser.note.json.JSONObject
+import kotlin.math.roundToInt
 
 enum class NoteType { TEXT, INK, PDF }
 
@@ -44,7 +44,7 @@ class Stroke(
     fun toJson(): JSONObject = JSONObject().apply {
         put("pen", pen.name); put("color", color); put("w", width.toDouble())
         val a = JSONArray()
-        points.forEach { a.put(Math.round(it * 100) / 100.0) }
+        points.forEach { a.put((it * 100).roundToInt() / 100.0) }
         put("p", a)
     }
 
@@ -94,7 +94,7 @@ class TextItem(
             o.getString("t"), o.getDouble("x").toFloat(), o.getDouble("y").toFloat(),
             o.getDouble("s").toFloat(), o.getInt("c"),
             // eski kayıtlar: hw=true → Kalam, değilse düz yazı
-            o.optString("f").ifEmpty { if (o.optBoolean("hw", false)) NoteFonts.DEFAULT_FIX else NoteFonts.PLAIN },
+            o.optString("f").ifEmpty { if (o.optBoolean("hw", false)) FontIds.DEFAULT_FIX else FontIds.PLAIN },
         )
     }
 }
@@ -155,12 +155,12 @@ class Page(
 
 /** Liste ekranında gösterilen özet bilgi */
 data class NoteMeta(
-    val id: String = UUID.randomUUID().toString(),
+    val id: String = com.xaser.note.newId(),
     var title: String = "",
     var type: NoteType = NoteType.INK,
     var folder: String = "",
-    var created: Long = System.currentTimeMillis(),
-    var updated: Long = System.currentTimeMillis(),
+    var created: Long = com.xaser.note.nowMillis(),
+    var updated: Long = com.xaser.note.nowMillis(),
     var pinned: Boolean = false,
     /** Metin notları için içerik; diğerleri için kısa önizleme */
     var body: String = "",

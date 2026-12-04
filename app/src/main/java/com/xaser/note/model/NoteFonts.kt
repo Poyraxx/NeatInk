@@ -19,8 +19,8 @@ class NoteFont(
 }
 
 object NoteFonts {
-    const val DEFAULT_FIX = "kalam"
-    const val PLAIN = "sans"
+    const val DEFAULT_FIX = FontIds.DEFAULT_FIX
+    const val PLAIN = FontIds.PLAIN
 
     val all = listOf(
         NoteFont("kalam", "Kalam", R.font.kalam, null, true),

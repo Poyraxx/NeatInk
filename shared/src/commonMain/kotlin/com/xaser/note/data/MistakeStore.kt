@@ -1,14 +1,12 @@
 package com.xaser.note.data
 
-import android.graphics.Bitmap
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.File
-import java.util.UUID
+import com.xaser.note.json.JSONArray
+import com.xaser.note.json.JSONObject
+import com.xaser.note.io.File
 
 /** Hata defterindeki bir soru */
 class Mistake(
-    val id: String = UUID.randomUUID().toString(),
+    val id: String = com.xaser.note.newId(),
     /** Sorunun resmi (çözümsüz hali), files/notes/_mistakes/ altında */
     val image: String,
     var subject: String,
@@ -20,7 +18,7 @@ class Mistake(
     /** Denemeden geldiyse soru numarası ve doğru cevap */
     val questionNo: Int = 0,
     val correctAnswer: String = "",
-    val created: Long = System.currentTimeMillis(),
+    val created: Long = com.xaser.note.nowMillis(),
     var learned: Boolean = false,
     var reviews: Int = 0,
     var lastReview: Long = 0,
@@ -58,7 +56,7 @@ class MistakeStore(notesRoot: File) {
         }
     }
 
-    @Synchronized
+    @com.xaser.note.Sync
     fun save() {
         val a = JSONArray().apply { items.forEach { put(it.toJson()) } }
         val tmp = File(dir, "mistakes.json.tmp")
@@ -68,10 +66,10 @@ class MistakeStore(notesRoot: File) {
 
     fun imageFile(m: Mistake) = File(dir, m.image)
 
-    fun add(bmp: Bitmap, subject: String, topic: String, sourceNoteId: String, sourceTitle: String,
+    fun add(png: ByteArray, subject: String, topic: String, sourceNoteId: String, sourceTitle: String,
             sourcePage: Int, questionNo: Int = 0, correctAnswer: String = ""): Mistake {
-        val name = "m_" + UUID.randomUUID().toString().take(10) + ".png"
-        File(dir, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 95, it) }
+        val name = "m_" + com.xaser.note.newId().take(10) + ".png"
+        File(dir, name).writeBytes(png)
         val m = Mistake(image = name, subject = subject, topic = topic, sourceNoteId = sourceNoteId,
             sourceTitle = sourceTitle, sourcePage = sourcePage, questionNo = questionNo, correctAnswer = correctAnswer)
         items.add(0, m)

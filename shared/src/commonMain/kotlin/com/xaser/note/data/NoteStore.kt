@@ -1,13 +1,10 @@
 package com.xaser.note.data
 
-import android.content.Context
-import android.graphics.Bitmap
 import com.xaser.note.model.InkDocument
 import com.xaser.note.model.NoteMeta
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.File
-import java.util.UUID
+import com.xaser.note.json.JSONArray
+import com.xaser.note.json.JSONObject
+import com.xaser.note.io.File
 
 /**
  * Basit dosya tabanlı depolama:
@@ -17,8 +14,8 @@ import java.util.UUID
  *   files/notes/<id>/img_*.png       -> eklenen resimler / kırpılan sorular
  *   files/notes/<id>/thumb.png       -> liste önizlemesi
  */
-class NoteStore(context: Context) {
-    val root = File(context.filesDir, "notes").apply { mkdirs() }
+class NoteStore(filesDir: File) {
+    val root = File(filesDir, "notes").apply { mkdirs() }
     private val indexFile = File(root, "index.json")
 
     val notes = mutableListOf<NoteMeta>()
@@ -37,7 +34,7 @@ class NoteStore(context: Context) {
         }
     }
 
-    @Synchronized
+    @com.xaser.note.Sync
     fun saveIndex() {
         val o = JSONObject()
         o.put("notes", JSONArray().apply { notes.forEach { put(it.toJson()) } })
@@ -52,11 +49,12 @@ class NoteStore(context: Context) {
     fun thumbFile(id: String) = File(dir(id), "thumb.png")
     fun imageFile(id: String, name: String) = File(dir(id), name)
 
-    fun newImageName() = "img_" + UUID.randomUUID().toString().take(8) + ".png"
+    fun newImageName() = "img_" + com.xaser.note.newId().take(8) + ".png"
 
-    fun saveBitmap(id: String, bmp: Bitmap): String {
+    /** PNG verisini notun klasörüne kaydeder, dosya adını döner */
+    fun saveImage(id: String, png: ByteArray): String {
         val name = newImageName()
-        imageFile(id, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        imageFile(id, name).writeBytes(png)
         return name
     }
 
@@ -64,7 +62,7 @@ class NoteStore(context: Context) {
 
     fun add(meta: NoteMeta) { notes.add(0, meta); saveIndex() }
 
-    fun touch(meta: NoteMeta) { meta.updated = System.currentTimeMillis(); saveIndex() }
+    fun touch(meta: NoteMeta) { meta.updated = com.xaser.note.nowMillis(); saveIndex() }
 
     fun delete(id: String) {
         notes.removeAll { it.id == id }
@@ -78,7 +76,7 @@ class NoteStore(context: Context) {
         return runCatching { InkDocument.fromJson(JSONObject(f.readText())) }.getOrElse { InkDocument() }
     }
 
-    @Synchronized
+    @com.xaser.note.Sync
     fun saveDoc(id: String, doc: InkDocument) {
         val f = File(dir(id), "doc.json")
         val tmp = File(dir(id), "doc.json.tmp")
@@ -86,7 +84,5 @@ class NoteStore(context: Context) {
         if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
     }
 
-    fun saveThumb(id: String, bmp: Bitmap) {
-        thumbFile(id).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
-    }
+    fun saveThumb(id: String, png: ByteArray) = thumbFile(id).writeBytes(png)
 }

@@ -1,5 +1,9 @@
 package com.xaser.note
 
+import com.xaser.note.data.jfile
+import com.xaser.note.data.saveBitmap
+import com.xaser.note.data.saveThumb
+import com.xaser.note.data.add
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -49,7 +53,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        Lang.init(this)
+        AndroidPlatform.init(this)
+        Lang.init()
         AppState.init(this)
         // Önceki oturumdan açık kalmış olabilir
         com.xaser.note.ink.XiaomiPenKeys.disable(this)
@@ -127,7 +132,7 @@ private fun App(incomingPdf: Uri?, consumeIncoming: () -> Unit) {
             val meta = NoteMeta(title = PdfImporter.displayName(context, uri), type = NoteType.PDF, folder = folder)
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
-                    val doc = PdfImporter.import(context, uri, store.pdfFile(meta.id))
+                    val doc = PdfImporter.import(context, uri, store.pdfFile(meta.id).jfile)
                     store.saveDoc(meta.id, doc)
                 }.isSuccess
             }

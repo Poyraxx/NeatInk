@@ -57,10 +57,10 @@ fun SettingsDialog(onDismiss: () -> Unit, onBackup: () -> Unit, onRestore: () ->
                     "en" to "English",
                 ).forEach { (code, label) ->
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { Lang.set(ctx, code) },
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { Lang.set(code) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(Lang.mode == code, { Lang.set(ctx, code) }, colors = RadioButtonDefaults.colors(selectedColor = Accent))
+                        RadioButton(Lang.mode == code, { Lang.set(code) }, colors = RadioButtonDefaults.colors(selectedColor = Accent))
                         Text(label, fontSize = 16.sp)
                     }
                 }

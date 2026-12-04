@@ -229,7 +229,7 @@ fun StudyScreen(onBack: () -> Unit) {
                         val c = Calendar.getInstance().apply { timeInMillis = date }
                         DatePickerDialog(ctx, { _, y, m, d -> date = Calendar.getInstance().apply { set(y, m, d, 10, 0, 0) }.timeInMillis },
                             c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show()
-                    }) { Text(SimpleDateFormat("d MMMM yyyy, EEEE", Lang.locale).format(Date(date)), color = AccentDark, fontSize = 17.sp) }
+                    }) { Text(SimpleDateFormat("d MMMM yyyy, EEEE", com.xaser.note.appLocale()).format(Date(date)), color = AccentDark, fontSize = 17.sp) }
                     Text(L("Varsayılan: ÖSYM 2027 takvimi — TYT 19 Haziran 2027", "Default: ÖSYM 2027 calendar — TYT 19 June 2027"), color = TextSecondary, fontSize = 12.sp)
                 }
             },
@@ -294,7 +294,7 @@ private fun CountdownCard(onEdit: () -> Unit) {
                     },
                     fontSize = 34.sp, fontWeight = FontWeight.Bold, color = AccentDark,
                 )
-                Text(SimpleDateFormat("d MMMM yyyy, EEEE", Lang.locale).format(Date(Countdown.date(ctx))), color = TextSecondary, fontSize = 13.sp)
+                Text(SimpleDateFormat("d MMMM yyyy, EEEE", com.xaser.note.appLocale()).format(Date(Countdown.date(ctx))), color = TextSecondary, fontSize = 13.sp)
                 if (days > 0) Text(L("≈ ${days / 7} hafta", "≈ ${days / 7} weeks"), color = TextSecondary, fontSize = 13.sp)
             }
             IconButton(onClick = onEdit) { Icon(Icons.Outlined.Edit, L("Düzenle", "Edit"), tint = TextSecondary) }
@@ -397,7 +397,7 @@ private fun WeekCard(tick: Int) {
     val mins = days.map { study.dayTotals(it).first }
     val qs = days.map { study.dayTotals(it).second }
     val maxM = (mins.maxOrNull() ?: 0).coerceAtLeast(30)
-    val dayFmt = SimpleDateFormat("EEE", Lang.locale)
+    val dayFmt = SimpleDateFormat("EEE", com.xaser.note.appLocale())
     Card {
         Row {
             Text(L("Son 7 gün", "Last 7 days"), fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))

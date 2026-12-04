@@ -1,8 +1,8 @@
 package com.xaser.note.data
 
 import com.xaser.note.model.MockExam
-import org.json.JSONArray
-import java.io.File
+import com.xaser.note.json.JSONArray
+import com.xaser.note.io.File
 
 /** files/notes/_study/exams.json — elle girilen deneme sonuçları, yedeklemeye otomatik dahil */
 class ExamLogStore(notesRoot: File) {
@@ -18,7 +18,7 @@ class ExamLogStore(notesRoot: File) {
         exams.sortBy { it.time }
     }
 
-    @Synchronized
+    @com.xaser.note.Sync
     fun save() {
         val tmp = File(dir, "exams.json.tmp")
         tmp.writeText(JSONArray().apply { exams.forEach { put(it.toJson()) } }.toString())

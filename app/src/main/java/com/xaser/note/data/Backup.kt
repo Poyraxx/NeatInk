@@ -1,8 +1,8 @@
 package com.xaser.note.data
 
 import com.xaser.note.model.NoteMeta
-import org.json.JSONArray
-import org.json.JSONObject
+import com.xaser.note.json.JSONArray
+import com.xaser.note.json.JSONObject
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -17,7 +17,7 @@ import java.util.zip.ZipOutputStream
 object Backup {
 
     fun export(store: NoteStore, out: OutputStream) {
-        val root = store.root
+        val root = java.io.File(store.root.absolutePath)
         ZipOutputStream(out.buffered()).use { zip ->
             root.walkTopDown().filter { it.isFile && !it.name.endsWith(".tmp") }.forEach { f ->
                 val rel = f.relativeTo(root).invariantSeparatorsPath
@@ -59,7 +59,7 @@ object Backup {
                 val meta = NoteMeta.fromJson(a.getJSONObject(i))
                 if (store.get(meta.id) != null) continue
                 val src = File(tmp, meta.id)
-                if (src.isDirectory) src.copyRecursively(File(store.root, meta.id), overwrite = true)
+                if (src.isDirectory) src.copyRecursively(File(store.root.absolutePath, meta.id), overwrite = true)
                 store.notes.add(meta)
                 addedNotes++
             }
@@ -75,15 +75,15 @@ object Backup {
                 for (i in 0 until ma.length()) {
                     val m = Mistake.fromJson(ma.getJSONObject(i))
                     if (m.id in have) continue
-                    File(tmp, "_mistakes/" + m.image).takeIf { it.exists() }?.copyTo(File(mistakes.dir, m.image), overwrite = true)
+                    File(tmp, "_mistakes/" + m.image).takeIf { it.exists() }?.copyTo(File(mistakes.dir.absolutePath, m.image), overwrite = true)
                     mistakes.items.add(m)
                     addedMistakes++
                 }
                 mistakes.items.sortByDescending { it.created }
                 mistakes.save()
             }
-            File(tmp, "_study/study.json").takeIf { it.exists() }?.let { f -> study?.merge(StudyStore.readFile(f)) }
-            File(tmp, "_study/exams.json").takeIf { it.exists() }?.let { f -> examLog?.merge(ExamLogStore.readFile(f)) }
+            File(tmp, "_study/study.json").takeIf { it.exists() }?.let { f -> study?.merge(StudyStore.readFile(com.xaser.note.io.File(f.absolutePath))) }
+            File(tmp, "_study/exams.json").takeIf { it.exists() }?.let { f -> examLog?.merge(ExamLogStore.readFile(com.xaser.note.io.File(f.absolutePath))) }
             return Result(addedNotes, addedMistakes)
         } finally {
             tmp.deleteRecursively()
