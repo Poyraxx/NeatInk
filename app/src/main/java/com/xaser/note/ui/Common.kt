@@ -35,6 +35,7 @@ object AppState {
     val recognizer: InkRecognizer get() = if (com.xaser.note.Lang.isEnglish) recognizerEn else recognizerTr
     val mistakes by lazy { com.xaser.note.data.MistakeStore(store.root) }
     val study by lazy { com.xaser.note.data.StudyStore(store.root) }
+    val examLog by lazy { com.xaser.note.data.ExamLogStore(store.root) }
 
     fun init(context: Context) {
         if (!::store.isInitialized) store = NoteStore(context.applicationContext)

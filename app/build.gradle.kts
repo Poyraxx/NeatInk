@@ -11,8 +11,8 @@ android {
         applicationId = "com.xaser.note"
         minSdk = 29
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.4.3"
+        versionCode = 12
+        versionName = "1.5.0"
     }
 
     buildTypes {

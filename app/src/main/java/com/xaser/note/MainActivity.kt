@@ -83,9 +83,10 @@ private fun App(incomingPdf: Uri?, consumeIncoming: () -> Unit) {
     var open by remember { mutableStateOf<NoteMeta?>(null) }
     var version by remember { mutableIntStateOf(0) }
     var pendingFolder by remember { mutableStateOf("") }
-    var mistakesOpen by remember { mutableStateOf(false) }
-    var yksOpen by remember { mutableStateOf(false) }
-    var studyOpen by remember { mutableStateOf(false) }
+    var mistakesOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var yksOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var studyOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var examLogOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     /** Not açılınca kaydırılacak sayfa (hata defterinden "kaynağa git") */
     var openPage by remember { mutableIntStateOf(-1) }
     /** Not kapanınca hata defterine geri dön */
@@ -119,7 +120,9 @@ private fun App(incomingPdf: Uri?, consumeIncoming: () -> Unit) {
     }
 
     val current = open
-    if (current == null && studyOpen) {
+    if (current == null && examLogOpen) {
+        com.xaser.note.ui.ExamLogScreen(onBack = { examLogOpen = false })
+    } else if (current == null && studyOpen) {
         com.xaser.note.ui.StudyScreen(onBack = { studyOpen = false; version++ })
     } else if (current == null && yksOpen) {
         com.xaser.note.ui.YksScreen(onBack = { yksOpen = false })
@@ -158,6 +161,7 @@ private fun App(incomingPdf: Uri?, consumeIncoming: () -> Unit) {
             onOpenMistakes = { mistakesOpen = true },
             onOpenYks = { yksOpen = true },
             onOpenStudy = { studyOpen = true },
+            onOpenExamLog = { examLogOpen = true },
         )
     } else key(current.id) {
         val back: () -> Unit = {

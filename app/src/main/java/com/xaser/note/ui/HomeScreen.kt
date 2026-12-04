@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Timer
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.outlined.TextSnippet
@@ -86,6 +87,7 @@ fun HomeScreen(
     onChanged: () -> Unit,
     onOpenMistakes: () -> Unit,
     onOpenYks: () -> Unit,
+    onOpenExamLog: () -> Unit = {},
     onOpenStudy: () -> Unit,
 ) {
     val store = AppState.store
@@ -112,7 +114,7 @@ fun HomeScreen(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching { ctx.contentResolver.openInputStream(uri)!!.use { com.xaser.note.data.Backup.import(store, AppState.mistakes, it, ctx.cacheDir, AppState.study) } }
+                runCatching { ctx.contentResolver.openInputStream(uri)!!.use { com.xaser.note.data.Backup.import(store, AppState.mistakes, it, ctx.cacheDir, AppState.study, AppState.examLog) } }
             }
             r.onSuccess { toast(L("${it.notes} not ve ${it.mistakes} hata sorusu geri yüklendi", "Restored ${it.notes} notes and ${it.mistakes} mistakes")); onChanged() }
              .onFailure { toast(L("Geri yüklenemedi: ", "Restore failed: ") + (it.message ?: "")) }
@@ -197,6 +199,17 @@ fun HomeScreen(
                     Icon(Icons.Outlined.Calculate, null, tint = Color(0xFF1565C0), modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("YKS Hesaplama", color = TextPrimary, fontSize = 15.sp)
+                }
+                // Deneme takibi: netler, ortalama, grafikler (yalnızca Türkçe arayüzde)
+                if (!com.xaser.note.Lang.isEnglish) Row(
+                    Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFFF3E5F5))
+                        .combinedClickable(onClick = onOpenExamLog).padding(horizontal = 14.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.Insights, null, tint = Color(0xFF7B1FA2), modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    val n = AppState.examLog.exams.size
+                    Text("Deneme Takibi" + if (n > 0) " ($n)" else "", color = TextPrimary, fontSize = 15.sp)
                 }
                 FolderChip(L("Tümü", "All"), folder.isEmpty()) { folder = "" }
                 store.folders.forEach { f -> FolderChip(f, folder == f) { folder = f } }

@@ -2,6 +2,19 @@
 
 All notable changes to NeatInk are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] — 2026-12-04
+
+### Added
+- **Mock exam tracker** (Deneme Takibi, on the home screen): log TYT and AYT (SAY, EA, SÖZ) mock exams with correct, wrong and blank answers per subject; nets are calculated automatically.
+- **Summary**: last, average and best net, the change since the previous exam, and a short trend note.
+- **Net progress line chart** for the total or any single subject, with a dashed average line; exams below the average are marked in red. Tap a point to open that exam.
+- **Donut charts** for the correct/wrong/blank split and for how the net is spread across subjects.
+- **Subject comparison**: per-subject correct/wrong/blank bars, ▲/▼ change against previous exams, and a list of subjects below your average.
+- Exams are included in backups.
+
+### Fixed
+- Rotating the screen no longer closes the Mistakes, YKS, Study and exam tracker screens.
+
 ## [1.4.3] — 2026-12-02
 
 ### Fixed
