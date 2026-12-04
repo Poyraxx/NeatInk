@@ -77,6 +77,7 @@ private fun IosApp() {
     var yksOpen by remember { mutableStateOf(start == "yks") }
     var studyOpen by remember { mutableStateOf(start == "study") }
     var examLogOpen by remember { mutableStateOf(start == "exams") }
+    var programsOpen by remember { mutableStateOf(start == "programs") }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         if (start == "settings") Host.openSettings = true
         if (start == "text") { val m = NoteMeta(type = NoteType.TEXT, title = "iPad"); store.add(m); open = m }
@@ -85,6 +86,7 @@ private fun IosApp() {
 
     val current = open
     when {
+        current == null && programsOpen -> com.xaser.note.ui.ProgramScreen(onBack = { programsOpen = false; version++ })
         current == null && examLogOpen -> ExamLogScreen(onBack = { examLogOpen = false })
         current == null && studyOpen -> StudyScreen(onBack = { studyOpen = false; version++ })
         current == null && yksOpen -> YksScreen(onBack = { yksOpen = false })
@@ -108,6 +110,7 @@ private fun IosApp() {
             onOpenYks = { yksOpen = true },
             onOpenStudy = { studyOpen = true },
             onOpenExamLog = { examLogOpen = true },
+            onOpenPrograms = { programsOpen = true },
         )
         else -> key(current.id) {
             val back: () -> Unit = {

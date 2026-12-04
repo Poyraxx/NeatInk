@@ -27,6 +27,7 @@ object AppState {
     val mistakes by lazy { com.xaser.note.data.MistakeStore(store.root) }
     val study by lazy { com.xaser.note.data.StudyStore(store.root) }
     val examLog by lazy { com.xaser.note.data.ExamLogStore(store.root) }
+    val programs by lazy { com.xaser.note.data.ProgramStore(store.root) }
 
     fun init() {
         if (!::store.isInitialized) store = NoteStore(com.xaser.note.filesDir())
@@ -47,6 +48,14 @@ object Host {
     var onDismissUpdate: () -> Unit = { update = null }
     /** Ayarlar penceresini dışarıdan aç (iOS ekran görüntüsü testi) */
     var openSettings by androidx.compose.runtime.mutableStateOf(false)
+
+    /**
+     * Çalışma programını dışa aktar: [pdf] true ise PDF, değilse .pdx; [share] true ise paylaşım menüsü
+     * (WhatsApp vb.), değilse dosyaya kaydet. [name] uzantısız dosya adı. null ise düğme gizlenir.
+     */
+    var onExportProgram: ((program: com.xaser.note.model.StudyProgram, name: String, pdf: Boolean, share: Boolean) -> Unit)? = null
+    /** .pdx dosyası seçip içe aktar; null ise düğme gizlenir */
+    var onImportProgram: (() -> Unit)? = null
 }
 
 val Accent = Color(0xFFFF9800)

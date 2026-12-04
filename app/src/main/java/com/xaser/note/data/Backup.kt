@@ -30,7 +30,7 @@ object Backup {
 
     class Result(val notes: Int, val mistakes: Int)
 
-    fun import(store: NoteStore, mistakes: MistakeStore, input: InputStream, tempDir: File, study: StudyStore? = null, examLog: ExamLogStore? = null): Result {
+    fun import(store: NoteStore, mistakes: MistakeStore, input: InputStream, tempDir: File, study: StudyStore? = null, examLog: ExamLogStore? = null, programs: ProgramStore? = null): Result {
         val tmp = File(tempDir, "restore_" + System.currentTimeMillis()).apply { mkdirs() }
         try {
             val canonRoot = tmp.canonicalPath + File.separator
@@ -84,6 +84,7 @@ object Backup {
             }
             File(tmp, "_study/study.json").takeIf { it.exists() }?.let { f -> study?.merge(StudyStore.readFile(com.xaser.note.io.File(f.absolutePath))) }
             File(tmp, "_study/exams.json").takeIf { it.exists() }?.let { f -> examLog?.merge(ExamLogStore.readFile(com.xaser.note.io.File(f.absolutePath))) }
+            File(tmp, "_study/programs.json").takeIf { it.exists() }?.let { f -> programs?.merge(ProgramStore.readFile(com.xaser.note.io.File(f.absolutePath))) }
             return Result(addedNotes, addedMistakes)
         } finally {
             tmp.deleteRecursively()

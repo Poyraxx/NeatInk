@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CreateNewFolder
@@ -86,6 +87,7 @@ fun HomeScreen(
     onOpenYks: () -> Unit,
     onOpenExamLog: () -> Unit = {},
     onOpenStudy: () -> Unit,
+    onOpenPrograms: () -> Unit = {},
 ) {
     val store = AppState.store
     var query by remember { mutableStateOf("") }
@@ -167,6 +169,17 @@ fun HomeScreen(
                     Spacer(Modifier.width(6.dp))
                     val open = AppState.mistakes.openCount
                     Text(L("Hata Defteri", "Mistakes") + if (open > 0) " ($open)" else "", color = TextPrimary, fontSize = 15.sp)
+                }
+                // Programım: haftalık çalışma programları (.pdx ile paylaşılır)
+                Row(
+                    Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFFFFF9C4))
+                        .combinedClickable(onClick = onOpenPrograms).padding(horizontal = 14.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.CalendarMonth, null, tint = Color(0xFFF9A825), modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    val n = AppState.programs.programs.size
+                    Text(L("Programım", "My Schedule") + if (n > 0) " ($n)" else "", color = TextPrimary, fontSize = 15.sp)
                 }
                 // YKS net / puan / sıralama (yalnızca Türkçe arayüzde)
                 if (!com.xaser.note.Lang.isEnglish) Row(

@@ -120,6 +120,7 @@ private fun App(incomingPdf: Uri?, consumeIncoming: () -> Unit) {
     var yksOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var studyOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var examLogOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var programsOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     /** Not açılınca kaydırılacak sayfa (hata defterinden "kaynağa git") */
     var openPage by remember { mutableIntStateOf(-1) }
     /** Not kapanınca hata defterine geri dön */
@@ -156,7 +157,7 @@ private fun App(incomingPdf: Uri?, consumeIncoming: () -> Unit) {
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             val r = withContext(Dispatchers.IO) {
-                runCatching { context.contentResolver.openInputStream(uri)!!.use { com.xaser.note.data.Backup.import(store, AppState.mistakes, it, context.cacheDir, AppState.study, AppState.examLog) } }
+                runCatching { context.contentResolver.openInputStream(uri)!!.use { com.xaser.note.data.Backup.import(store, AppState.mistakes, it, context.cacheDir, AppState.study, AppState.examLog, AppState.programs) } }
             }
             r.onSuccess { toast(L("${it.notes} not ve ${it.mistakes} hata sorusu geri yüklendi", "Restored ${it.notes} notes and ${it.mistakes} mistakes")); version++ }
              .onFailure { toast(L("Geri yüklenemedi: ", "Restore failed: ") + (it.message ?: "")) }
@@ -170,16 +171,54 @@ private fun App(incomingPdf: Uri?, consumeIncoming: () -> Unit) {
         restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed"))
     }
 
+    // Çalışma programı: dosyaya kaydet (.pdx / PDF), paylaş, içe aktar
+    var pendingExport by remember { mutableStateOf<com.xaser.note.model.StudyProgram?>(null) }
+    var pendingPdf by remember { mutableStateOf(false) }
+    fun saveProgramTo(uri: Uri?) {
+        val p = pendingExport ?: return
+        pendingExport = null
+        if (uri != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openOutputStream(uri)!!.use { ProgramFiles.write(context, p, pendingPdf, it) } }.isSuccess
+            }
+            toast(if (ok) L("Program kaydedildi", "Schedule saved") else L("Kaydedilemedi", "Could not save"))
+        }
+    }
+    val savePdx = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { saveProgramTo(it) }
+    val saveProgramPdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { saveProgramTo(it) }
+    fun openProgramFile(uri: Uri) {
+        scope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { ProgramFiles.readIncoming(context, uri) }.getOrDefault(ProgramFiles.Incoming.Unknown) }
+            when (r) {
+                is ProgramFiles.Incoming.Program -> { open = null; programsOpen = true; com.xaser.note.ui.ProgramInbox.receive(r.program) }
+                ProgramFiles.Incoming.Pdf -> { open = null; importPdf(uri, "") }
+                ProgramFiles.Incoming.Unknown -> toast(L("Bu dosya açılamadı (NeatInk programı ya da PDF değil)", "Could not open this file (not a NeatInk schedule or PDF)"))
+            }
+        }
+    }
+    val importProgram = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) openProgramFile(uri) }
+    com.xaser.note.ui.Host.onExportProgram = { p, name, pdf, share ->
+        if (share) runCatching { ProgramFiles.share(context, p, name, pdf) }.onFailure { toast(L("Paylaşılamadı", "Could not share")) }
+        else {
+            pendingExport = p; pendingPdf = pdf
+            if (pdf) saveProgramPdf.launch("$name.pdf") else savePdx.launch(name + "." + com.xaser.note.model.StudyProgram.EXT)
+        }
+    }
+    com.xaser.note.ui.Host.onImportProgram = { importProgram.launch(arrayOf("*/*")) }
+
     val pickPdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importPdf(uri, pendingFolder)
     }
 
     LaunchedEffect(incomingPdf) {
-        incomingPdf?.let { open = null; importPdf(it, ""); consumeIncoming() }
+        // PDF ya da .pdx çalışma programı (içeriğe bakarak ayırt edilir)
+        incomingPdf?.let { consumeIncoming(); openProgramFile(it) }
     }
 
     val current = open
-    if (current == null && examLogOpen) {
+    if (current == null && programsOpen) {
+        com.xaser.note.ui.ProgramScreen(onBack = { programsOpen = false; version++ })
+    } else if (current == null && examLogOpen) {
         com.xaser.note.ui.ExamLogScreen(onBack = { examLogOpen = false })
     } else if (current == null && studyOpen) {
         com.xaser.note.ui.StudyScreen(onBack = { studyOpen = false; version++ })
@@ -221,6 +260,7 @@ private fun App(incomingPdf: Uri?, consumeIncoming: () -> Unit) {
             onOpenYks = { yksOpen = true },
             onOpenStudy = { studyOpen = true },
             onOpenExamLog = { examLogOpen = true },
+            onOpenPrograms = { programsOpen = true },
         )
     } else key(current.id) {
         val back: () -> Unit = {
