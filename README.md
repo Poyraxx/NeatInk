@@ -1,9 +1,11 @@
-# NeatInk — handwriting notes & PDF study app for Android tablets
+# NeatInk — handwriting notes & PDF study app for Android tablets (and iPad, in progress)
 
 [![Android CI](https://github.com/Poyraxx/NeatInk/actions/workflows/android.yml/badge.svg)](https://github.com/Poyraxx/NeatInk/actions/workflows/android.yml)
+[![iOS](https://github.com/Poyraxx/NeatInk/actions/workflows/ios.yml/badge.svg)](https://github.com/Poyraxx/NeatInk/actions/workflows/ios.yml)
 [![Latest release](https://img.shields.io/github/v/release/Poyraxx/NeatInk)](https://github.com/Poyraxx/NeatInk/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white)
+![iPadOS 16+ (preview)](https://img.shields.io/badge/iPadOS-16%2B%20preview-lightgrey?logo=apple)
 ![Offline first](https://img.shields.io/badge/works-offline-orange)
 
 **NeatInk** is an offline-first note-taking app for Android tablets, built for solving test questions with a stylus. It feels like the stock Xiaomi Notes app, plus the things it is missing: **PDF import and annotation** and **automatic cleanup of messy handwriting**.
@@ -18,6 +20,12 @@
 Get the latest APK from the **[Releases page](https://github.com/Poyraxx/NeatInk/releases/latest)** and open it on your tablet. You may need to allow "Install unknown apps" for your file manager or browser.
 
 Requirements: Android 10 (API 29) or newer. Designed for tablets; it also runs on phones.
+
+### iPad (preview)
+
+Each release also has an **unsigned iPad build** (`NeatInk-X.Y.Z-iPad-unsigned.ipa`), built automatically by the iOS workflow. It is an early preview: the home screen, study screen, YKS calculator, mock exam tracker, mistake notebook, study program and text notes work, but the **handwriting editor and PDF features are not on iPad yet**.
+
+There is no App Store version. To install the `.ipa` you have to sign it yourself, for example with [Sideloadly](https://sideloadly.io) on Windows or macOS and a free Apple ID. Apps signed with a free Apple ID must be re-signed every 7 days. Requires iPadOS 16 or newer.
 
 ## Features
 
@@ -48,8 +56,12 @@ Requirements: Android 10 (API 29) or newer. Designed for tablets; it also runs o
 - **Exam mode** (⏱): a stopwatch with an optional time limit, an answer sheet (A–E or A–D), and an answer key that you can tap in or paste (`ABCDA…`). It counts correct, wrong and blank answers and calculates the **net score** (4 wrong cancel 1 right for YKS, 3 for LGS, or no penalty). There are TYT, AYT and LGS presets. One tap sends all wrong answers to the mistake notebook.
 - **Hide solutions → solve again** (👁): hide everything you wrote and solve the page again on a clean copy. When you finish, keep or discard the new attempt; your old solution comes back either way.
 - **Study screen**: an exam countdown (default: YKS 2027, TYT on 19 June 2027), a **Pomodoro** timer with subjects and breaks, a quick "how many questions?" log after each session, today's and the last 7 days' statistics, a daily streak, and a **net progress chart** built from your exam-mode results.
+- **Mock exam tracker** (Deneme Takibi): log TYT and AYT (SAY, EA, SÖZ) mock exams with correct, wrong and blank answers per subject. Nets are calculated automatically, with a net progress line chart, donut charts for the answer split and per-subject comparison against your average.
+- **My Program** (Programım): build a weekly study schedule like the ones prep schools hand out. Each row is a subject (renamable, recolourable, reorderable) and each column a day. Fill a cell by picking a TYT/AYT topic from the built-in list or typing it, add a question count, colour cells like a spreadsheet and long-press to mark them done. An optional "Every day" row covers daily tasks such as Paragraf 20.
+  - **Share as `.pdx`**: a NeatInk-only program file with a name you choose. A teacher can prepare a program and send it over WhatsApp; the student taps the file and it opens in NeatInk. If an updated copy of the same program arrives, you can update it or keep both.
+  - **Export as PDF** (A4 landscape, colours kept) or import `.pdx` files from the program list.
 - **YKS calculator** (Turkish UI only): enter correct and wrong answers per test to get nets, TYT / SAY / EA / SÖZ raw and placement scores (with diploma / OBP), an estimated ranking, and the score needed for a target ranking. It uses 2025 YKS coefficients and 2025 placement data, so results are approximate. The official result is always ÖSYM's.
-- **Backup & restore** (Settings ⚙): save all notes, PDFs and the mistake notebook to one `.zip` file. Restoring adds the missing notes and never overwrites existing ones.
+- **Backup & restore** (Settings ⚙): save all notes, PDFs, the mistake notebook, mock exams and study programs to one `.zip` file. Restoring adds the missing notes and never overwrites existing ones.
 
 ### Stylus buttons (Xiaomi / Redmi pens)
 - **Tap** the lower button for the next pen and the upper button for the previous pen.
@@ -76,22 +88,28 @@ Without it, taps still work, but long-presses open Xiaomi's Quick Note.
 
 ```bash
 ./gradlew assembleRelease      # APK: app/build/outputs/apk/release/app-release.apk
-./gradlew testDebugUnitTest    # shape-recognition unit tests
+./gradlew testDebugUnitTest    # unit tests
 ```
+
+The iPad app can only be built on macOS with Xcode. The [iOS workflow](.github/workflows/ios.yml) does this on GitHub's macOS runners: it generates the Xcode project with XcodeGen, builds for the iPad simulator, takes screenshots and produces the unsigned `.ipa`.
 
 Project layout:
 
 | Path | What it does |
 |---|---|
-| `app/src/main/java/com/xaser/note/ink/` | Canvas (`InkView`), pens, erasers, lasso, shape snapping, stylus buttons |
+| `shared/src/commonMain/` | Code shared by Android and iPad (Kotlin Multiplatform + Compose Multiplatform): models, stores, YKS and exam calculations, and the home, study, YKS, mock exam, mistake, study program, settings and text note screens |
+| `shared/src/androidMain/`, `shared/src/iosMain/` | Platform parts of the shared code: file paths, settings, messages; `MainViewController` is the iPad entry point |
+| `app/src/main/java/com/xaser/note/ink/` | Android canvas (`InkView`), pens, erasers, lasso, shape snapping, stylus buttons |
 | `app/src/main/java/com/xaser/note/pdf/` | PDF import, page rendering cache, PDF export |
 | `app/src/main/java/com/xaser/note/recognition/` | ML Kit handwriting recognition and text placement |
-| `app/src/main/java/com/xaser/note/ui/` | Jetpack Compose screens |
+| `app/src/main/java/com/xaser/note/ui/` | Android-only screens: the note editor and exam panel |
+| `app/src/main/java/com/xaser/note/ProgramFiles.kt` | `.pdx` files, study program PDF export and sharing |
+| `iosApp/` | iPad app shell (SwiftUI + XcodeGen `project.yml`) |
 | `version.json` | Latest version info, read by the in-app update check |
 
 ### Publishing a new version
 1. Increase `versionCode` and `versionName` in `app/build.gradle.kts`.
-2. Build the release APK and attach it to a new GitHub release.
+2. Build the release APK and attach it to a new GitHub release. When the release is published, the iOS workflow builds the unsigned iPad `.ipa` and attaches it to the same release.
 3. Update `version.json` with the same `versionCode` and `versionName`. Installed apps will show the update button the next time they start online.
 
 Keep the application ID (`com.xaser.note`) and the signing key the same. Then new versions install over old ones, and each device keeps its own notes.
