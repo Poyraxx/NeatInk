@@ -66,7 +66,7 @@ fun TextNoteScreen(meta: NoteMeta, onBack: () -> Unit) {
         body = TextFieldValue(newText, TextRange((pos + delta).coerceIn(0, newText.length)))
     }
 
-    Column(Modifier.fillMaxSize().background(Color.White).statusBarsPadding().imePadding()) {
+    Column(Modifier.fillMaxSize().background(CardBg).statusBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { save(); onBack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, L("Geri", "Back")) }
             Spacer(Modifier.weight(1f))
@@ -78,13 +78,13 @@ fun TextNoteScreen(meta: NoteMeta, onBack: () -> Unit) {
                 Text(formatDate(meta.updated), color = TextSecondary, fontSize = 13.sp)
                 Spacer(Modifier.height(8.dp))
                 Box {
-                    if (title.isEmpty()) Text(L("Başlık", "Title"), fontSize = 28.sp, color = Color(0xFFBDBDBD), fontWeight = FontWeight.Bold)
+                    if (title.isEmpty()) Text(L("Başlık", "Title"), fontSize = 28.sp, color = HintColor, fontWeight = FontWeight.Bold)
                     BasicTextField(title, { title = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        textStyle = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, color = TextPrimary))
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Accent), textStyle = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, color = TextPrimary))
                 }
                 Spacer(Modifier.height(16.dp))
                 Box {
-                    if (body.text.isEmpty()) Text(L("Not yazmaya başla", "Start writing"), fontSize = 18.sp, color = Color(0xFFBDBDBD))
+                    if (body.text.isEmpty()) Text(L("Not yazmaya başla", "Start writing"), fontSize = 18.sp, color = HintColor)
                     BasicTextField(body, { v ->
                         // ☐ satırında Enter'a basınca yeni satır da ☐ ile başlasın
                         val old = body.text
@@ -101,7 +101,7 @@ fun TextNoteScreen(meta: NoteMeta, onBack: () -> Unit) {
                         }
                         body = nv
                     }, modifier = Modifier.fillMaxWidth().height(2000.dp),
-                        textStyle = TextStyle(fontSize = 18.sp, color = TextPrimary, lineHeight = 28.sp))
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Accent), textStyle = TextStyle(fontSize = 18.sp, color = TextPrimary, lineHeight = 28.sp))
                 }
             }
         }

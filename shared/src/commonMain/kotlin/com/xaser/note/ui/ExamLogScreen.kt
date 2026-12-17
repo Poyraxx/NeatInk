@@ -88,8 +88,8 @@ import kotlin.math.pow
 
 private val Good = Color(0xFF43A047)
 private val Bad = Color(0xFFE53935)
-private val Empty = Color(0xFFBDBDBD)
-private val Track = Color(0xFFEFEFEF)
+private val Empty get() = HintColor
+private val Track get() = ChipBg
 /** Ders renkleri (daire grafiği ve çizgiler) */
 private val SubjectColors = listOf(
     Color(0xFFFF9800), Color(0xFF1E88E5), Color(0xFF43A047), Color(0xFF8E24AA),
@@ -150,7 +150,7 @@ fun ExamLogScreen(onBack: () -> Unit) {
         if (stats.count == 0) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
-                    Icon(Icons.Outlined.Insights, null, tint = Color(0xFFCCCCCC), modifier = Modifier.size(80.dp))
+                    Icon(Icons.Outlined.Insights, null, tint = HintColor, modifier = Modifier.size(80.dp))
                     Spacer(Modifier.height(12.dp))
                     Text(L("Henüz ${MockExam.kindLabel(kind)} denemesi yok", "No ${MockExam.kindLabel(kind)} exams yet"),
                         fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
@@ -205,20 +205,20 @@ private fun MockExam.copyForEdit() = MockExam(id, time, name, kind, LinkedHashMa
 @Composable
 private fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
     Text(text, color = if (on) Color.White else TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Accent else Color(0xFFEBEBEB))
+        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Accent else ChipBg)
             .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp))
 }
 
 @Composable
 private fun SmallChip(text: String, on: Boolean, color: Color, onClick: () -> Unit) {
     Text(text, color = if (on) Color.White else TextPrimary, fontSize = 13.sp, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) color else Color(0xFFF1F1F1))
+        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) color else ChipBg)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp))
 }
 
 @Composable
 private fun CardBox(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).padding(16.dp)) { content() }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg).padding(16.dp)) { content() }
 }
 
 @Composable
@@ -354,7 +354,7 @@ private fun LineChart(values: List<Double>, labels: List<String>, avg: Double, m
         values.forEachIndexed { i, v ->
             val c = if (v >= avg) Good else Bad
             val r = if (i == selected) 7.dp.toPx() else 5.dp.toPx()
-            drawCircle(Color.White, r + 2.dp.toPx(), Offset(px(i), py(v)))
+            drawCircle(CardBg, r + 2.dp.toPx(), Offset(px(i), py(v)))
             drawCircle(c, r, Offset(px(i), py(v)))
             if (i == selected || values.size <= 8) {
                 text(n2(v), px(i), py(v) - 10.dp.toPx(), TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = c), true)
@@ -408,7 +408,7 @@ private fun SubjectCompareCard(s: ExamStats, exam: MockExam) {
                     if (f > 0) drawRoundRect(c, size = Size(w * f, h), cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2))
                     if (avg != null) {
                         val x = (w * (avg / t.questions).coerceIn(0.0, 1.0)).toFloat()
-                        drawLine(Color(0xFF424242), Offset(x, -3f), Offset(x, h + 3f), 3.dp.toPx())
+                        drawLine(TextPrimary, Offset(x, -3f), Offset(x, h + 3f), 3.dp.toPx())
                     }
                 }
             }
@@ -416,7 +416,7 @@ private fun SubjectCompareCard(s: ExamStats, exam: MockExam) {
         val below = s.belowAverage(exam)
         if (below.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFEBEE)).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(pastel(Color(0xFFFFEBEE))).padding(12.dp)) {
                 Text(L("Ortalamanın altında kalan dersler", "Below your average"), fontWeight = FontWeight.SemiBold, color = Bad)
                 below.forEach { (t, d) -> Text("• ${t.name}: ${n2(-d)} " + L("net düşük", "nets lower"), fontSize = 14.sp, color = TextPrimary) }
             }
@@ -545,7 +545,7 @@ private fun ExamListCard(s: ExamStats, selectedId: String, onPick: (MockExam) ->
         s.list.asReversed().forEach { e ->
             val sel = e.id == selectedId
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (sel) Color(0xFFFFF3E0) else Color.Transparent)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (sel) WarmBg else Color.Transparent)
                     .clickable { onPick(e) }.padding(horizontal = 8.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -592,7 +592,7 @@ private fun ExamEditDialog(initial: MockExam, isNew: Boolean, onDismiss: () -> U
                     Field(name, L("Deneme adı (örn. 3D TYT-5)", "Exam name (e.g. Mock TYT 5)"), Modifier.weight(1f)) { name = it.take(60) }
                     Spacer(Modifier.width(8.dp))
                     Text(longDate(time), fontSize = 15.sp, color = AccentDark, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White).clickable { pickDate = true }.padding(horizontal = 12.dp, vertical = 11.dp))
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(CardBg).clickable { pickDate = true }.padding(horizontal = 12.dp, vertical = 11.dp))
                 }
                 if (isNew) Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MockExam.KINDS.forEach { k -> Chip(MockExam.kindLabel(k), kind == k) { kind = k } }
@@ -651,19 +651,19 @@ private fun ExamEditDialog(initial: MockExam, isNew: Boolean, onDismiss: () -> U
 
 @Composable
 private fun Field(v: String, hint: String, modifier: Modifier, onChange: (String) -> Unit) {
-    Box(modifier.height(44.dp).clip(RoundedCornerShape(10.dp)).background(Color.White).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
-        if (v.isEmpty()) Text(hint, color = Color(0xFFBDBDBD), fontSize = 15.sp, maxLines = 1)
-        BasicTextField(v, onChange, singleLine = true, textStyle = TextStyle(fontSize = 15.sp, color = TextPrimary), modifier = Modifier.fillMaxWidth())
+    Box(modifier.height(44.dp).clip(RoundedCornerShape(10.dp)).background(CardBg).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+        if (v.isEmpty()) Text(hint, color = HintColor, fontSize = 15.sp, maxLines = 1)
+        BasicTextField(v, onChange, singleLine = true, cursorBrush = androidx.compose.ui.graphics.SolidColor(Accent), textStyle = TextStyle(fontSize = 15.sp, color = TextPrimary), modifier = Modifier.fillMaxWidth())
     }
 }
 
 @Composable
 private fun Num(v: String, hint: String, onChange: (String) -> Unit) {
-    Box(Modifier.width(58.dp).height(40.dp).clip(RoundedCornerShape(10.dp)).background(Color.White), contentAlignment = Alignment.Center) {
-        if (v.isEmpty()) Text(hint, color = Color(0xFFCCCCCC), fontSize = 16.sp)
+    Box(Modifier.width(58.dp).height(40.dp).clip(RoundedCornerShape(10.dp)).background(CardBg), contentAlignment = Alignment.Center) {
+        if (v.isEmpty()) Text(hint, color = HintColor, fontSize = 16.sp)
         BasicTextField(
             v, { s -> onChange(s.filter(Char::isDigit).take(2)) }, singleLine = true,
-            textStyle = TextStyle(fontSize = 16.sp, color = TextPrimary, textAlign = TextAlign.Center),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(Accent), textStyle = TextStyle(fontSize = 16.sp, color = TextPrimary, textAlign = TextAlign.Center),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
         )
     }

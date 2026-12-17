@@ -2,6 +2,7 @@ package com.xaser.note.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,7 +50,7 @@ fun SettingsDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(L("Ayarlar", "Settings")) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                 Text(L("Dil", "Language"), fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
                 listOf(
@@ -62,6 +65,38 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                         RadioButton(Lang.mode == code, { Lang.set(code) }, colors = RadioButtonDefaults.colors(selectedColor = Accent))
                         Text(label, fontSize = 16.sp)
                     }
+                }
+                Spacer(Modifier.height(14.dp))
+                Text(L("Görünüm", "Appearance"), fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                listOf(
+                    "system" to L("Cihaz teması", "Device theme"),
+                    "light" to L("Açık", "Light"),
+                    "dark" to L("Koyu", "Dark"),
+                ).forEach { (code, label) ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { AppTheme.choose(code) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(AppTheme.mode == code, { AppTheme.choose(code) }, colors = RadioButtonDefaults.colors(selectedColor = Accent))
+                        Text(label, fontSize = 16.sp)
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                        .clickable { AppTheme.setInvert(!AppTheme.invertPage) }.padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(L("Sayfa renklerini ters çevir", "Invert page colors"), fontSize = 16.sp)
+                        Text(L("Not sayfasında beyaz kâğıt siyah, siyah mürekkep beyaz görünür. Renkli kalemlerin tonu korunur; dışa aktarılan dosyalar değişmez.",
+                            "Notes show a black page with white ink. Colored pens keep their hue; exported files are not changed."),
+                            color = TextSecondary, fontSize = 13.sp)
+                    }
+                    Switch(
+                        AppTheme.invertPage, { AppTheme.setInvert(it) },
+                        colors = SwitchDefaults.colors(checkedTrackColor = Accent, checkedThumbColor = Color.White),
+                    )
                 }
                 if (onBackup != null && onRestore != null) {
                 Spacer(Modifier.height(14.dp))
@@ -92,7 +127,7 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
     val upd = Host.update ?: return
     val ctx = LocalUriHandler.current
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFFFFF3E0))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(WarmBg)
             .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),

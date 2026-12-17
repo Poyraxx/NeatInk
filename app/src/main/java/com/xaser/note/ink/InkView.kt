@@ -176,7 +176,9 @@ class InkView(
     })
 
     // ---- Boya ----
-    private val bgColor = 0xFFEDEEF0.toInt()
+    /** Sayfaların arkasındaki zemin (koyu temada koyu) */
+    var bgColor = 0xFFEDEEF0.toInt()
+        set(v) { if (field != v) { field = v; invalidate() } }
     private val pagePaint = Paint().apply { color = Color.WHITE }
     private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x22000000 }
     private val bmpPaint = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -192,7 +194,29 @@ class InkView(
         pathEffect = DashPathEffect(floatArrayOf(14f, 8f), 0f)
     }
     private val cropShade = Paint().apply { color = 0x33000000 }
-    private val loadingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFBBBBBB.toInt(); textSize = 14f * resources.displayMetrics.scaledDensity; textAlign = Paint.Align.CENTER }
+    /**
+     * Sayfa renklerini ters çevir (ayar): beyaz kâğıt siyah, siyah mürekkep beyaz olur.
+     * Düz ters çevirme kırmızıyı camgöbeğine çevirirdi; ardından 180° ton döndürme ile renk tonu korunur.
+     * Yalnızca ekrandaki çizimi etkiler; kaydedilen/dışa aktarılan sayfalar değişmez.
+     */
+    var invertPage = false
+        set(v) { if (field != v) { field = v; invalidate() } }
+    private val invertPaint = Paint().apply {
+        val invert = android.graphics.ColorMatrix(floatArrayOf(
+            -1f, 0f, 0f, 0f, 255f,
+            0f, -1f, 0f, 0f, 255f,
+            0f, 0f, -1f, 0f, 255f,
+            0f, 0f, 0f, 1f, 0f,
+        ))
+        val hue180 = android.graphics.ColorMatrix(floatArrayOf(
+            -0.574f, 1.430f, 0.144f, 0f, 0f,
+            0.426f, 0.430f, 0.144f, 0f, 0f,
+            0.426f, 1.430f, -0.856f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f,
+        ))
+        colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setConcat(hue180, invert) })
+    }
+    private val loadingPaint =Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFBBBBBB.toInt(); textSize = 14f * resources.displayMetrics.scaledDensity; textAlign = Paint.Align.CENTER }
 
     init {
         isFocusable = true
@@ -457,6 +481,8 @@ class InkView(
             c.translate(0f, top)
             val r = 3f / scale
             c.drawRect(r, r, page.width + r, page.height + r * 2, shadowPaint)
+            // Ters renk: sayfa, PDF ve mürekkep tek katmanda çizilip renk süzgecinden geçer
+            val layer = if (invertPage) c.saveLayer(0f, 0f, page.width, page.height, invertPaint) else -1
             c.drawRect(0f, 0f, page.width, page.height, pagePaint)
             if (page.pdfIndex >= 0) {
                 val bmp = pdfCache?.get(page.pdfIndex, (PAGE_WIDTH * scale).roundToInt())
@@ -470,6 +496,7 @@ class InkView(
             }
             drawPageContent(c, i, page)
             if (activePage == i) active?.let { renderer.drawStroke(c, it) }
+            if (layer >= 0) c.restoreToCount(layer)
             selection?.takeIf { it.page == i }?.let { drawSelection(c, it) }
             if (lassoPage == i) lassoPath?.let { c.drawPath(it, selPaint.apply { strokeWidth = 2f / scale }) }
             if (cropPage == i) cropRect?.let { cr ->

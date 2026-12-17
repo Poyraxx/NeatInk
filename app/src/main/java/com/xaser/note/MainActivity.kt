@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.toArgb
 import com.xaser.note.model.NoteMeta
 import com.xaser.note.model.NoteType
 import com.xaser.note.pdf.PdfImporter
@@ -55,6 +56,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         AndroidPlatform.init(this)
         Lang.init()
+        com.xaser.note.ui.AppTheme.init()
         AppState.init()
         com.xaser.note.ui.EditorDeps.init(this)
         com.xaser.note.ui.Host.versionName = UpdateChecker.currentVersionName(this)
@@ -63,6 +65,15 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
         setContent {
             NoteTheme {
+                // Durum/gezinme çubuğu simgeleri temaya uysun; pencere zemini de (geçişlerde beyaz parlama olmasın)
+                val dark = com.xaser.note.ui.AppTheme.isDark
+                LaunchedEffect(dark) {
+                    androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !dark
+                        isAppearanceLightNavigationBars = !dark
+                    }
+                    window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(com.xaser.note.ui.Bg.toArgb()))
+                }
                 // Alt/yan sistem çubukları (3 tuşlu gezinme, tablet görev çubuğu) ve kamera
                 // çentiği hiçbir cihazda içeriğin üstüne binmesin. Üst boşluğu ekranlar kendisi bırakır.
                 Box(

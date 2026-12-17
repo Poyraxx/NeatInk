@@ -97,7 +97,7 @@ fun YksScreen(onBack: () -> Unit) {
         Row(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("SAY", "EA", "SÖZ").forEach { t ->
                 Text(t, color = if (type == t) Color.White else TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (type == t) Accent else Color(0xFFEBEBEB))
+                    modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (type == t) Accent else ChipBg)
                         .clickable { type = t; set("type", t) }.padding(horizontal = 18.dp, vertical = 8.dp))
             }
         }
@@ -177,13 +177,13 @@ private fun TestRow(t: Yks.Test, d: String, y: String, net: Double, onD: (String
 @Composable
 private fun NumField(v: String, hint: String, w: androidx.compose.ui.unit.Dp, decimal: Boolean = false, onChange: (String) -> Unit) {
     Box(
-        Modifier.width(w).height(42.dp).clip(RoundedCornerShape(10.dp)).background(Color.White).padding(horizontal = 10.dp),
+        Modifier.width(w).height(42.dp).clip(RoundedCornerShape(10.dp)).background(CardBg).padding(horizontal = 10.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        if (v.isEmpty()) Text(hint, color = Color(0xFFBDBDBD), fontSize = 15.sp)
+        if (v.isEmpty()) Text(hint, color = HintColor, fontSize = 15.sp)
         BasicTextField(
             v, { s -> onChange(s.filter { it.isDigit() || (decimal && (it == ',' || it == '.')) }.take(5)) },
-            singleLine = true, textStyle = TextStyle(fontSize = 16.sp, color = TextPrimary),
+            singleLine = true, cursorBrush = androidx.compose.ui.graphics.SolidColor(Accent), textStyle = TextStyle(fontSize = 16.sp, color = TextPrimary),
             keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -192,7 +192,7 @@ private fun NumField(v: String, hint: String, w: androidx.compose.ui.unit.Dp, de
 
 @Composable
 private fun ResultCard(title: String, net: Double, raw: Double, placement: Double?, rankType: String, tytOk: Boolean) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg).padding(16.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(title, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.weight(1f))
             Text("Net ${fmtNet(net)}", color = TextSecondary, fontSize = 15.sp)
@@ -233,7 +233,7 @@ private fun ResultCard(title: String, net: Double, raw: Double, placement: Doubl
 @Composable
 private fun TargetCard(type: String) {
     var target by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFFFFF3E0)).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(WarmBg).padding(16.dp)) {
         Text("Hedef sıralama → gereken puan ($type)", fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import org.jetbrains.compose.resources.decodeToImageBitmap
@@ -60,19 +62,64 @@ object Host {
 
 val Accent = Color(0xFFFF9800)
 val AccentDark = Color(0xFFF57C00)
-val Bg = Color(0xFFF7F7F7)
-val CardBg = Color.White
-val TextPrimary = Color(0xFF1C1C1C)
-val TextSecondary = Color(0xFF8A8A8A)
+// Temaya bağlı renkler: AppTheme.isDark okunduğu için koyu/açık geçişte ekranlar yeniden çizilir.
+private inline fun themed(light: Long, dark: Long) = Color(if (AppTheme.isDark) dark else light)
 
-private val scheme: ColorScheme = lightColorScheme(
+/** Ekran arka planı */
+val Bg get() = themed(0xFFF7F7F7, 0xFF121212)
+/** Kart, panel, araç çubuğu */
+val CardBg get() = themed(0xFFFFFFFF, 0xFF1E1E1E)
+val TextPrimary get() = themed(0xFF1C1C1C, 0xFFECECEC)
+val TextSecondary get() = themed(0xFF8A8A8A, 0xFF9E9E9E)
+/** Not önizlemesi gibi gövde metni */
+val TextBody get() = themed(0xFF555555, 0xFFBDBDBD)
+/** Seçili olmayan çip, sekme, ilerleme izi */
+val ChipBg get() = themed(0xFFEEEEEE, 0xFF2E2E2E)
+/** İnce çizgi, kenarlık, ızgara */
+val LineColor get() = themed(0xFFE0E0E0, 0xFF3A3A3A)
+/** Boş alan ipucu metni, soluk simge */
+val HintColor get() = themed(0xFFBDBDBD, 0xFF6E6E6E)
+/** Turuncu tonlu vurgu zemini (seçili satır, bant) */
+val WarmBg get() = themed(0xFFFFF3E0, 0xFF3A2A14)
+val WarmBgStrong get() = themed(0xFFFFE0B2, 0xFF4A3216)
+
+/** Açık temadaki pastel zemini koyu temada aynı tonda koyu bir zemine çevirir */
+fun pastel(light: Color): Color {
+    if (!AppTheme.isDark) return light
+    // Beyazdan en az sapan kanal pastelin rengidir: koyu zemine o yönde 0.12'ye kadar ekle
+    val dr = 1f - light.red; val dg = 1f - light.green; val db = 1f - light.blue
+    val m = maxOf(dr, dg, db).coerceAtLeast(0.01f)
+    fun ch(d: Float) = 0.12f + (m - d) / m * 0.12f
+    return Color(ch(dr), ch(dg), ch(db), light.alpha)
+}
+
+private val lightScheme: ColorScheme = lightColorScheme(
     primary = Accent, onPrimary = Color.White, secondary = AccentDark,
-    background = Bg, surface = Color.White, onSurface = TextPrimary,
+    background = Color(0xFFF7F7F7), surface = Color.White, onSurface = Color(0xFF1C1C1C),
+    onBackground = Color(0xFF1C1C1C),
     surfaceVariant = Color(0xFFEDEDED), primaryContainer = Color(0xFFFFE0B2),
 )
 
+private val darkScheme: ColorScheme = darkColorScheme(
+    primary = Accent, onPrimary = Color.White, secondary = AccentDark,
+    background = Color(0xFF121212), surface = Color(0xFF1E1E1E), onSurface = Color(0xFFECECEC),
+    onBackground = Color(0xFFECECEC), onSurfaceVariant = Color(0xFFBDBDBD),
+    surfaceVariant = Color(0xFF2E2E2E), primaryContainer = Color(0xFF4A3216),
+    surfaceContainerHigh = Color(0xFF262626), surfaceContainerHighest = Color(0xFF2E2E2E),
+    surfaceContainer = Color(0xFF1E1E1E),
+)
+
 @Composable
-fun NoteTheme(content: @Composable () -> Unit) = MaterialTheme(colorScheme = scheme, content = content)
+fun NoteTheme(content: @Composable () -> Unit) {
+    AppTheme.systemDark = isSystemInDarkTheme()
+    val scheme = if (AppTheme.isDark) darkScheme else lightScheme
+    MaterialTheme(colorScheme = scheme) {
+        // Renk verilmemiş Text ve simgeler koyu temada da okunsun (varsayılan siyah)
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides scheme.onBackground, content = content,
+        )
+    }
+}
 
 val Palette = listOf(
     0xFF222222, 0xFF757575, 0xFFD32F2F, 0xFFF57C00, 0xFFFBC02D, 0xFF388E3C,

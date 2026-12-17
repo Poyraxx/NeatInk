@@ -133,7 +133,7 @@ fun MistakeScreen(onBack: () -> Unit, onOpenSource: (String, Int) -> Unit, onSol
         if (list.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 520.dp).padding(24.dp)) {
-                    Icon(Icons.Outlined.School, null, tint = Color(0xFFCCCCCC), modifier = Modifier.size(72.dp))
+                    Icon(Icons.Outlined.School, null, tint = HintColor, modifier = Modifier.size(72.dp))
                     Spacer(Modifier.height(12.dp))
                     Text(
                         L("Henüz soru yok. Bir PDF'te ✂ Soruyu kes aracıyla soruyu seç ve \"Hata defterine ekle\"ye bas ya da deneme modunda yanlışlarını ekle.",
@@ -193,7 +193,7 @@ fun MistakeScreen(onBack: () -> Unit, onOpenSource: (String, Int) -> Unit, onSol
 private fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
     Text(
         text, color = if (on) Color.White else TextPrimary, fontSize = 14.sp,
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Accent else Color(0xFFEBEBEB))
+        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Accent else ChipBg)
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
     )
 }
@@ -203,7 +203,7 @@ private fun MistakeCard(m: Mistake, onClick: () -> Unit) {
     val bmp = remember(m.id) { loadImage(AppState.mistakes.imageFile(m)) }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg).clickable(onClick = onClick).padding(12.dp)) {
         if (bmp != null) Image(bmp, null, contentScale = ContentScale.FillWidth,
-            modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, Color(0xFFEEEEEE), RoundedCornerShape(8.dp)))
+            modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, LineColor, RoundedCornerShape(8.dp)))
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(m.subject.ifBlank { L("Ders yok", "No subject") }, fontWeight = FontWeight.SemiBold, color = TextPrimary, modifier = Modifier.weight(1f))
@@ -232,7 +232,7 @@ private fun MistakeDetail(
     var showAnswer by remember(m.id) { mutableStateOf(false) }
     var editing by remember(m.id) { mutableStateOf(false) }
     var confirmDelete by remember(m.id) { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(Color(0xF0F7F7F7)).clickable(enabled = false) {}) {
+    Box(Modifier.fillMaxSize().background(Bg.copy(alpha = 0.94f)).clickable(enabled = false) {}) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, L("Kapat", "Close")) }
@@ -246,7 +246,7 @@ private fun MistakeDetail(
             }
             Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), contentAlignment = Alignment.TopCenter) {
                 if (bmp != null) Image(bmp, null, contentScale = ContentScale.FillWidth,
-                    modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White))
+                    modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(CardBg))
             }
             if (m.correctAnswer.isNotBlank()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

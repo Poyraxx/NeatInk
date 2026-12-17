@@ -102,7 +102,7 @@ fun ExamPanel(view: InkView, meta: NoteMeta, onClose: () -> Unit, modifier: Modi
     val letters = "ABCDE".take(current.choices).map { it.toString() }
 
     Column(
-        modifier.width(320.dp).fillMaxHeight().shadow(12.dp).background(Color.White).padding(top = 8.dp),
+        modifier.width(320.dp).fillMaxHeight().shadow(12.dp).background(CardBg).padding(top = 8.dp),
     ) {
         // Başlık + oturum seçimi
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -150,7 +150,7 @@ fun ExamPanel(view: InkView, meta: NoteMeta, onClose: () -> Unit, modifier: Modi
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(L("Cevaplarım", "Answers"), L("Anahtar", "Key"), L("Sonuç", "Result")).forEachIndexed { i, t ->
                 Text(t, color = if (tab == i) Color.White else TextPrimary, fontSize = 14.sp,
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (tab == i) Accent else Color(0xFFEEEEEE))
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (tab == i) Accent else ChipBg)
                         .clickable { tab = i }.padding(vertical = 7.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
@@ -177,11 +177,11 @@ fun ExamPanel(view: InkView, meta: NoteMeta, onClose: () -> Unit, modifier: Modi
                             Text("$n", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.width(36.dp))
                             letters.forEach { l ->
                                 val on = map[n] == l
-                                val col = if (tab == 1) Color(0xFF2E7D32) else Color(0xFF222222)
+                                val col = if (tab == 1) Color(0xFF2E7D32) else TextPrimary
                                 Box(
                                     Modifier.padding(horizontal = 3.dp).size(38.dp).clip(CircleShape)
                                         .background(if (on) col else Color.Transparent)
-                                        .border(1.5.dp, if (on) col else Color(0xFFBDBDBD), CircleShape)
+                                        .border(1.5.dp, if (on) col else HintColor, CircleShape)
                                         .clickable {
                                             if (on) map.remove(n) else map[n] = l
                                             if (tab == 0) current.pages[n] = view.currentPage
@@ -189,7 +189,7 @@ fun ExamPanel(view: InkView, meta: NoteMeta, onClose: () -> Unit, modifier: Modi
                                             persist(); tick++
                                         },
                                     contentAlignment = Alignment.Center,
-                                ) { Text(l, color = if (on) Color.White else Color(0xFF757575), fontWeight = FontWeight.Medium) }
+                                ) { Text(l, color = if (on) Color.White else TextBody, fontWeight = FontWeight.Medium) }
                             }
                         }
                     }
@@ -320,6 +320,6 @@ private fun Stat(label: String, value: String, color: Color) {
 @Composable
 private fun Pill(text: String, on: Boolean, onClick: () -> Unit) {
     Text(text, color = if (on) Color.White else TextPrimary, fontSize = 14.sp,
-        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) Accent else Color(0xFFEEEEEE))
+        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) Accent else ChipBg)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp))
 }

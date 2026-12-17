@@ -49,6 +49,7 @@ import platform.UIKit.UIViewController
 @Suppress("FunctionName", "unused")
 fun MainViewController(): UIViewController {
     Lang.init()
+    com.xaser.note.ui.AppTheme.init()
     AppState.init()
     Host.versionName = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: ""
     return ComposeUIViewController {

@@ -128,7 +128,7 @@ fun HomeScreen(
             // Arama
             Row(
                 Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(46.dp)
-                    .clip(RoundedCornerShape(23.dp)).background(Color(0xFFEBEBEB)).padding(horizontal = 16.dp),
+                    .clip(RoundedCornerShape(23.dp)).background(ChipBg).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Outlined.Search, null, tint = TextSecondary)
@@ -136,7 +136,7 @@ fun HomeScreen(
                 Box(Modifier.weight(1f)) {
                     if (query.isEmpty()) Text(L("Notlarda ara", "Search notes"), color = TextSecondary, fontSize = 16.sp)
                     BasicTextField(query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 16.sp, color = TextPrimary))
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Accent), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 16.sp, color = TextPrimary))
                 }
                 if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, L("Temizle", "Clear"), tint = TextSecondary) }
             }
@@ -150,7 +150,7 @@ fun HomeScreen(
             ) {
                 // Çalışma: geri sayım + pomodoro + istatistik
                 Row(
-                    Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFFE8F5E9))
+                    Modifier.clip(RoundedCornerShape(18.dp)).background(pastel(Color(0xFFE8F5E9)))
                         .combinedClickable(onClick = onOpenStudy).padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -161,7 +161,7 @@ fun HomeScreen(
                 }
                 // Hata defteri girişi
                 Row(
-                    Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFFFFE0B2))
+                    Modifier.clip(RoundedCornerShape(18.dp)).background(WarmBgStrong)
                         .combinedClickable(onClick = onOpenMistakes).padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -172,7 +172,7 @@ fun HomeScreen(
                 }
                 // Programım: haftalık çalışma programları (.pdx ile paylaşılır)
                 Row(
-                    Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFFFFF9C4))
+                    Modifier.clip(RoundedCornerShape(18.dp)).background(pastel(Color(0xFFFFF9C4)))
                         .combinedClickable(onClick = onOpenPrograms).padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -183,7 +183,7 @@ fun HomeScreen(
                 }
                 // YKS net / puan / sıralama (yalnızca Türkçe arayüzde)
                 if (!com.xaser.note.Lang.isEnglish) Row(
-                    Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFFE3F2FD))
+                    Modifier.clip(RoundedCornerShape(18.dp)).background(pastel(Color(0xFFE3F2FD)))
                         .combinedClickable(onClick = onOpenYks).padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -193,7 +193,7 @@ fun HomeScreen(
                 }
                 // Deneme takibi: netler, ortalama, grafikler (yalnızca Türkçe arayüzde)
                 if (!com.xaser.note.Lang.isEnglish) Row(
-                    Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFFF3E5F5))
+                    Modifier.clip(RoundedCornerShape(18.dp)).background(pastel(Color(0xFFF3E5F5)))
                         .combinedClickable(onClick = onOpenExamLog).padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -210,7 +210,7 @@ fun HomeScreen(
             if (list.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Outlined.TextSnippet, null, tint = Color(0xFFCCCCCC), modifier = Modifier.size(72.dp))
+                        Icon(Icons.Outlined.TextSnippet, null, tint = HintColor, modifier = Modifier.size(72.dp))
                         Spacer(Modifier.height(12.dp))
                         Text(if (query.isBlank()) L("Henüz not yok", "No notes yet") else L("Sonuç bulunamadı", "No results"), color = TextSecondary)
                     }
@@ -239,8 +239,8 @@ fun HomeScreen(
             // Alt işlem çubuğu
             Row(
                 Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp)
-                    .clip(RoundedCornerShape(28.dp)).background(Color.White)
-                    .border(1.dp, Color(0xFFE6E6E6), RoundedCornerShape(28.dp)).padding(horizontal = 18.dp, vertical = 6.dp),
+                    .clip(RoundedCornerShape(28.dp)).background(CardBg)
+                    .border(1.dp, LineColor, RoundedCornerShape(28.dp)).padding(horizontal = 18.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(26.dp),
             ) {
                 BottomAction(Icons.Outlined.PushPin, L("Sabitle", "Pin")) {
@@ -314,7 +314,7 @@ private fun FolderChip(name: String, selected: Boolean, onClick: () -> Unit) {
         color = if (selected) Color.White else TextPrimary,
         fontSize = 15.sp,
         modifier = Modifier.clip(RoundedCornerShape(18.dp))
-            .background(if (selected) Accent else Color(0xFFEBEBEB))
+            .background(if (selected) Accent else ChipBg)
             .combinedClickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 8.dp),
     )
 }
@@ -344,7 +344,7 @@ private fun NoteCard(n: NoteMeta, version: Int, selecting: Boolean, checked: Boo
         if (thumb != null) {
             Image(thumb, null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth().heightIn(max = 230.dp).clip(RoundedCornerShape(8.dp))
-                    .border(1.dp, Color(0xFFEEEEEE), RoundedCornerShape(8.dp)))
+                    .border(1.dp, LineColor, RoundedCornerShape(8.dp)))
             Spacer(Modifier.height(10.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -358,7 +358,7 @@ private fun NoteCard(n: NoteMeta, version: Int, selecting: Boolean, checked: Boo
         }
         if (n.type == NoteType.TEXT && n.body.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
-            Text(n.body, color = Color(0xFF555555), fontSize = 14.sp, maxLines = 8, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
+            Text(n.body, color = TextBody, fontSize = 14.sp, maxLines = 8, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp)
         }
         Spacer(Modifier.height(8.dp))
         Text(formatDate(n.updated), color = TextSecondary, fontSize = 12.sp)

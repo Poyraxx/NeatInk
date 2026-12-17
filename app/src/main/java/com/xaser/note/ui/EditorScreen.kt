@@ -398,7 +398,7 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
     }
 
     // ================= Arayüz =================
-    Column(Modifier.fillMaxSize().background(Color.White)) {
+    Column(Modifier.fillMaxSize().background(CardBg)) {
         // ---- Üst araç çubuğu ----
         // Geniş ekranda araçlar tek satırda; dar ekranda (7-8" tablet, telefon, bölünmüş ekran)
         // hepsi görünsün diye ikinci satıra iner.
@@ -509,11 +509,16 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
         ) { toolRow() }
         }
         }
-        HorizontalDivider(color = Color(0xFFEEEEEE))
+        HorizontalDivider(color = LineColor)
 
         // ---- Tuval ----
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            AndroidView({ view }, Modifier.fillMaxSize().clipToBounds())
+            val invertPage = AppTheme.invertPage
+            val darkUi = AppTheme.isDark
+            AndroidView({ view }, Modifier.fillMaxSize().clipToBounds(), update = {
+                it.invertPage = invertPage
+                it.bgColor = if (darkUi) 0xFF0E0E0E.toInt() else 0xFFEDEEF0.toInt()
+            })
 
             if (view.hideInk) {
                 Text(
@@ -714,7 +719,7 @@ fun EditorScreen(meta: NoteMeta, initialPage: Int = -1, onBack: () -> Unit, onOp
                             Text(f.name, fontFamily = composeFamily(f), fontSize = 16.sp, maxLines = 1,
                                 color = if (on) Color.White else TextPrimary,
                                 modifier = Modifier.clip(RoundedCornerShape(16.dp))
-                                    .background(if (on) Accent else Color(0xFFEEEEEE))
+                                    .background(if (on) Accent else ChipBg)
                                     .clickable { font = f.id }.padding(horizontal = 12.dp, vertical = 6.dp))
                         }
                     }
@@ -793,7 +798,7 @@ private fun ToolButton(icon: ImageVector, desc: String, selected: Boolean, onLon
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, desc, tint = if (selected) Color(0xFF111111) else Color(0xFF444444))
+        Icon(icon, desc, tint = if (selected) TextPrimary else TextBody)
         // Basılı tutunca menü açılan simgelerde küçük köşe işareti
         if (onLongClick != null) Box(Modifier.align(Alignment.BottomEnd).padding(5.dp).size(5.dp).clip(CircleShape).background(Color(0xFF888888)))
     }
@@ -905,7 +910,7 @@ private fun EraserPopup(open: Boolean, view: InkView, onDismiss: () -> Unit, onC
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(EraserMode.STROKE to L("Çizgi silgisi", "Stroke eraser"), EraserMode.AREA to L("Alan silgisi", "Area eraser")).forEach { (m, label) ->
                     Text(label, color = if (mode == m) Color.White else TextPrimary, fontSize = 14.sp,
-                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (mode == m) Accent else Color(0xFFEEEEEE))
+                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (mode == m) Accent else ChipBg)
                             .clickable { mode = m; view.eraserMode = m; onChange() }.padding(horizontal = 12.dp, vertical = 7.dp))
                 }
             }
@@ -1006,7 +1011,7 @@ private fun ImageInsertDialog(
             Column {
                 preview?.let {
                     androidx.compose.foundation.Image(it.asImageBitmap(), null, contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFF2F2F2)))
+                        modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(8.dp)).background(ChipBg))
                     Spacer(Modifier.height(10.dp))
                 }
                 CheckRow(digitize, L("Dijitale çevir", "Digitize"), L("Yazılar, rakamlar ve şekiller düzenlenebilir hale gelir (internetsiz)",
@@ -1073,7 +1078,7 @@ fun TemplatePickerDialog(adding: Boolean, current: PageTemplate, onDismiss: () -
                                 androidx.compose.foundation.Image(
                                     previews.getValue(t), templateName(t),
                                     modifier = Modifier.width(92.dp).height(130.dp).clip(RoundedCornerShape(6.dp))
-                                        .border(if (on) 3.dp else 1.dp, if (on) Accent else Color(0xFFDDDDDD), RoundedCornerShape(6.dp)),
+                                        .border(if (on) 3.dp else 1.dp, if (on) Accent else LineColor, RoundedCornerShape(6.dp)),
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(templateName(t), fontSize = 13.sp, color = if (on) AccentDark else TextPrimary,

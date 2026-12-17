@@ -108,8 +108,8 @@ val ProgramColors = listOf(
     0xFF90CAF9, 0xFF80DEEA, 0xFFA5D6A7, 0xFFDCE775, 0xFFBCAAA4, 0xFFE0E0E0,
 ).map { it.toInt() }
 
-private val Line = Color(0xFFD6D6D6)
-private val HeadBg = Color(0xFFEFEFEF)
+private val Line get() = LineColor
+private val HeadBg get() = ChipBg
 private val Done = Color(0xFF2E7D32)
 
 private fun dayHead(t: Long) = Fmt.date(t, "EEEE")
@@ -161,7 +161,7 @@ fun ProgramScreen(onBack: () -> Unit) {
             if (store.programs.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
-                        Icon(Icons.Outlined.CalendarMonth, null, tint = Color(0xFFCCCCCC), modifier = Modifier.size(80.dp))
+                        Icon(Icons.Outlined.CalendarMonth, null, tint = HintColor, modifier = Modifier.size(80.dp))
                         Spacer(Modifier.height(12.dp))
                         Text(L("Henüz program yok", "No schedules yet"), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
                         Text(
@@ -182,11 +182,11 @@ fun ProgramScreen(onBack: () -> Unit) {
                     val filled = p.rows.sumOf { r -> r.cells.count { !it.isEmpty } }
                     val done = p.rows.sumOf { r -> r.cells.count { it.done } }
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White)
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg)
                             .clickable { ProgramInbox.openId = p.id }.padding(start = 18.dp, end = 6.dp, top = 14.dp, bottom = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF3E0)), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(WarmBg), contentAlignment = Alignment.Center) {
                             Icon(Icons.Outlined.CalendarMonth, null, tint = AccentDark)
                         }
                         Spacer(Modifier.width(14.dp))
@@ -296,14 +296,14 @@ private fun ProgramEditor(p: StudyProgram, onBack: () -> Unit) {
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())
                     .navigationBarsPadding().padding(bottom = 24.dp)
             ) {
-                Column(Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).border(1.dp, Line, RoundedCornerShape(12.dp))) {
+                Column(Modifier.clip(RoundedCornerShape(12.dp)).background(CardBg).border(1.dp, Line, RoundedCornerShape(12.dp))) {
                     // Günler
                     Row(Modifier.height(IntrinsicSize.Min)) {
                         HeadCell(nameW, HeadBg) { Text(L("Ders", "Subject"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextSecondary) }
                         for (i in 0 until StudyProgram.DAYS) {
                             val d = p.day(i)
                             val isToday = d == today
-                            HeadCell(dayW, if (isToday) Color(0xFFFFE0B2) else HeadBg) {
+                            HeadCell(dayW, if (isToday) WarmBgStrong else HeadBg) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(dayHead(d).uppercase(), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (isToday) AccentDark else TextPrimary, maxLines = 1)
                                     Text(dayDate(d), fontSize = 12.sp, color = TextSecondary)
@@ -316,7 +316,7 @@ private fun ProgramEditor(p: StudyProgram, onBack: () -> Unit) {
                         HeadCell(nameW, HeadBg, Modifier.clickable { infoEdit = true }) {
                             Text(L("Her gün", "Every day"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = TextPrimary)
                         }
-                        for (i in 0 until StudyProgram.DAYS) HeadCell(dayW, Color.White, Modifier.clickable { infoEdit = true }) {
+                        for (i in 0 until StudyProgram.DAYS) HeadCell(dayW, CardBg, Modifier.clickable { infoEdit = true }) {
                             Text(p.daily, fontSize = 13.sp, color = TextPrimary, textAlign = TextAlign.Center)
                         }
                     }
@@ -328,7 +328,7 @@ private fun ProgramEditor(p: StudyProgram, onBack: () -> Unit) {
                             row.cells.forEachIndexed { c, cell ->
                                 Box(
                                     Modifier.width(dayW).fillMaxHeight().heightIn(min = 74.dp)
-                                        .background(if (cell.color != 0) Color(cell.color) else Color.White)
+                                        .background(if (cell.color != 0) Color(cell.color) else CardBg)
                                         .border(0.5.dp, Line)
                                         .combinedClickable(
                                             onClick = { cellEdit = r to c },
@@ -361,7 +361,7 @@ private fun ProgramEditor(p: StudyProgram, onBack: () -> Unit) {
                 }
                 if (p.note.isNotBlank()) Text(
                     p.note, fontSize = 14.sp, color = TextPrimary,
-                    modifier = Modifier.padding(top = 12.dp).widthIn(max = 900.dp).clip(RoundedCornerShape(12.dp)).background(Color.White)
+                    modifier = Modifier.padding(top = 12.dp).widthIn(max = 900.dp).clip(RoundedCornerShape(12.dp)).background(CardBg)
                         .clickable { infoEdit = true }.padding(14.dp),
                 )
             }
@@ -406,7 +406,7 @@ private fun HeadCell(w: Dp, bg: Color, modifier: Modifier = Modifier, minH: Dp =
 @Composable
 private fun SmallAction(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, onClick: () -> Unit) {
     Row(
-        Modifier.clip(RoundedCornerShape(18.dp)).background(Color.White).border(1.dp, Line, RoundedCornerShape(18.dp))
+        Modifier.clip(RoundedCornerShape(18.dp)).background(CardBg).border(1.dp, Line, RoundedCornerShape(18.dp))
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -421,7 +421,7 @@ private fun SmallAction(icon: androidx.compose.ui.graphics.vector.ImageVector, t
 @Composable
 private fun ChipText(text: String, on: Boolean = false, onClick: () -> Unit) {
     Text(text, color = if (on) Color.White else TextPrimary, fontSize = 13.sp, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) Accent else Color(0xFFF1F1F1))
+        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) Accent else ChipBg)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp))
 }
 
@@ -430,7 +430,7 @@ private fun ChipText(text: String, on: Boolean = false, onClick: () -> Unit) {
 private fun ColorRow(selected: Int, onPick: (Int) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
-            Modifier.size(32.dp).clip(CircleShape).background(Color.White).border(if (selected == 0) 3.dp else 1.dp, if (selected == 0) Accent else Line, CircleShape)
+            Modifier.size(32.dp).clip(CircleShape).background(CardBg).border(if (selected == 0) 3.dp else 1.dp, if (selected == 0) Accent else Line, CircleShape)
                 .clickable { onPick(0) },
             contentAlignment = Alignment.Center,
         ) { Text("—", color = TextSecondary, fontSize = 13.sp) }
@@ -472,7 +472,7 @@ private fun CellDialog(rowName: String, dayLabel: String, initial: ProgramCell, 
                     modifier = Modifier.fillMaxWidth(), minLines = 2)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
-                        Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFFFFE0B2)).clickable { picking = true }
+                        Modifier.clip(RoundedCornerShape(14.dp)).background(WarmBgStrong).clickable { picking = true }
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -684,7 +684,7 @@ private fun FormatOption(on: Boolean, title: String, sub: String, onClick: () ->
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
             .border(if (on) 2.dp else 1.dp, if (on) Accent else Line, RoundedCornerShape(12.dp))
-            .background(if (on) Color(0xFFFFF3E0) else Color.White).clickable(onClick = onClick).padding(12.dp),
+            .background(if (on) WarmBg else CardBg).clickable(onClick = onClick).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(20.dp).clip(CircleShape).border(2.dp, if (on) Accent else Line, CircleShape), contentAlignment = Alignment.Center) {

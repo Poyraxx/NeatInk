@@ -241,7 +241,7 @@ fun StudyScreen(onBack: () -> Unit) {
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("25/5", "50/10", "90/20").forEach { pr ->
-                            Text(pr, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFFEEEEEE)).clickable {
+                            Text(pr, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(ChipBg).clickable {
                                 val (a, b) = pr.split("/"); f = a; s = b; l = (b.toInt() * 3).toString()
                             }.padding(horizontal = 12.dp, vertical = 6.dp))
                         }
@@ -263,7 +263,7 @@ fun StudyScreen(onBack: () -> Unit) {
 
 @Composable
 private fun Card(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White).padding(18.dp)) { content() }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CardBg).padding(18.dp)) { content() }
 }
 
 @Composable
@@ -308,7 +308,7 @@ private fun PomodoroCard(
         Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(220.dp)) {
                 val sw = 16.dp.toPx()
-                drawArc(Color(0xFFEEEEEE), 0f, 360f, false, style = Stroke(sw), topLeft = Offset(sw / 2, sw / 2), size = Size(size.width - sw, size.height - sw))
+                drawArc(ChipBg, 0f, 360f, false, style = Stroke(sw), topLeft = Offset(sw / 2, sw / 2), size = Size(size.width - sw, size.height - sw))
                 drawArc(color, -90f, 360f * (left / total.toFloat()), false, style = Stroke(sw, cap = StrokeCap.Round),
                     topLeft = Offset(sw / 2, sw / 2), size = Size(size.width - sw, size.height - sw))
             }
@@ -329,7 +329,7 @@ private fun PomodoroCard(
             subjectList().forEach { s ->
                 val on = pomo.subject == s
                 Text(s, color = if (on) Color.White else TextPrimary, fontSize = 14.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) Accent else Color(0xFFEEEEEE))
+                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) Accent else ChipBg)
                         .clickable { onSubject(if (on) "" else s) }.padding(horizontal = 12.dp, vertical = 6.dp))
             }
         }
@@ -424,7 +424,7 @@ private fun NetChartCard() {
             groups.forEach { (count, list) ->
                 val on = sel == count
                 Text(L("$count soru (${list.size})", "$count q (${list.size})"), color = if (on) Color.White else TextPrimary, fontSize = 13.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) Accent else Color(0xFFEEEEEE))
+                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) Accent else ChipBg)
                         .clickable { sel = count }.padding(horizontal = 12.dp, vertical = 6.dp))
             }
         }
@@ -434,13 +434,13 @@ private fun NetChartCard() {
         Box(Modifier.fillMaxWidth().height(200.dp)) {
             Canvas(Modifier.fillMaxSize().padding(start = 30.dp, end = 10.dp, top = 10.dp, bottom = 10.dp)) {
                 val w = size.width; val h = size.height
-                for (k in 0..4) { val y = h * k / 4f; drawLine(Color(0xFFEEEEEE), Offset(0f, y), Offset(w, y), 1.dp.toPx()) }
+                for (k in 0..4) { val y = h * k / 4f; drawLine(ChipBg, Offset(0f, y), Offset(w, y), 1.dp.toPx()) }
                 if (nets.isEmpty()) return@Canvas
                 fun px(i: Int) = if (nets.size == 1) w / 2 else w * i / (nets.size - 1f)
                 fun py(v: Double) = (h - h * (v / maxY)).toFloat()
                 val path = Path().apply { nets.forEachIndexed { i, v -> if (i == 0) moveTo(px(i), py(v)) else lineTo(px(i), py(v)) } }
                 drawPath(path, Accent, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-                nets.forEachIndexed { i, v -> drawCircle(Color.White, 6.dp.toPx(), Offset(px(i), py(v))); drawCircle(AccentDark, 4.dp.toPx(), Offset(px(i), py(v))) }
+                nets.forEachIndexed { i, v -> drawCircle(CardBg, 6.dp.toPx(), Offset(px(i), py(v))); drawCircle(AccentDark, 4.dp.toPx(), Offset(px(i), py(v))) }
             }
             Text(Fmt.dec(maxY, 0), fontSize = 11.sp, color = TextSecondary, modifier = Modifier.align(Alignment.TopStart))
             Text("0", fontSize = 11.sp, color = TextSecondary, modifier = Modifier.align(Alignment.BottomStart))
@@ -475,7 +475,7 @@ private fun QuestionsDialog(title: String, subject: String, fixedSubject: Boolea
                     subjectList().forEach { s ->
                         val on = subj == s
                         Text(s, color = if (on) Color.White else TextPrimary, fontSize = 13.sp,
-                            modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) Accent else Color(0xFFEEEEEE))
+                            modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) Accent else ChipBg)
                                 .clickable { subj = s }.padding(horizontal = 10.dp, vertical = 5.dp))
                     }
                 }
