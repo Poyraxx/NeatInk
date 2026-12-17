@@ -4,7 +4,11 @@ All notable changes to NeatInk are documented here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [1.7.0] — 2026-12-17
+
 ### Added
+- **Dark mode**: Settings → Appearance lets you pick Device theme, Light or Dark. The theme changes instantly and is remembered.
+- **Invert page colors** (Settings → Appearance, off by default): notes show a black page with white ink. Colored pens keep their hue, and exported files are not changed.
 - Better support for non-Xiaomi pens, following Android's stylus guidelines: Samsung S Pen, Lenovo, USI and Wacom side buttons, Android 14 stylus button keys, and eraser ends (with an eraser cursor while hovering).
 
 ### Fixed
